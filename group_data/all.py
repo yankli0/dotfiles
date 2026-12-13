@@ -1,0 +1,44 @@
+# Canonical home for shared user configuration files.
+system_config_dir = "~/.config/dotfiles"
+
+# shell setup
+shell_packages = [
+    "zsh",
+    "eza",
+    "ripgrep",
+    "bat",
+    "btop",
+    "fzf",
+    "zoxide",
+    "fastfetch",
+    "tmux",
+    "git",
+    "zsh-autosuggestions",
+    "zsh-syntax-highlighting",
+]
+
+default_shell = "zsh"
+
+# git setup
+git_config = {
+    "user.name": "Yaroslav Ustinv",
+    "user.email": "y.ustinov2004@gmail.com",
+    "init.defaultBranch": "main",
+    "pull.rebase": "true",
+    "fetch.prune": "true",
+}
+
+# Flatpak applications
+client_flatpak_apps = [
+    {"name": "Discord", "id": "com.discordapp.Discord"},
+    {"name": "Zen Browser", "id": "app.zen_browser.zen"},
+    {"name": "LibreOffice", "id": "org.libreoffice.LibreOffice"},
+    {"name": "Spotify", "id": "com.spotify.Client"},
+    {"name": "Telegram", "id": "org.telegram.desktop"},
+    {"name": "Chromium", "id": "org.chromium.Chromium"},
+]
+
+games_flatpak_apps = [
+    {"name": "Steam", "id": "com.valvesoftware.Steam"},
+    {"name": "Epic Games (via Heroic Launcher)", "id": "com.heroicgameslauncher.hgl"},
+]
