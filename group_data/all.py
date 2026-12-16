@@ -19,6 +19,9 @@ shell_packages = [
 
 default_shell = "zsh"
 
+# Keep the desktop/keyring-provided SSH agent unless a host overrides this.
+ssh_agent = "system"
+
 # git setup
 git_config = {
     "user.name": "Yaroslav Ustinv",
@@ -36,6 +39,7 @@ client_flatpak_apps = [
     {"name": "Spotify", "id": "com.spotify.Client"},
     {"name": "Telegram", "id": "org.telegram.desktop"},
     {"name": "Chromium", "id": "org.chromium.Chromium"},
+    {"name": "Proton Pass", "id": "me.proton.Pass"},
 ]
 
 games_flatpak_apps = [
