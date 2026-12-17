@@ -1,0 +1,4 @@
+{{- if eq .ssh_agent.source "proton_pass" -}}
+PROTON_PASS_LINUX_KEYRING={{ .ssh_agent.keyring }}
+SSH_AUTH_SOCK=${HOME}/.ssh/proton-pass-agent.sock
+{{ end -}}

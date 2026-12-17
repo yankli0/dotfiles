@@ -1,5 +1,6 @@
 # Canonical home for shared user configuration files.
 system_config_dir = "~/.config/dotfiles"
+dotfiles_repo = "https://github.com/yankli0/dotfiles.git"
 
 # shell setup
 shell_packages = [
@@ -20,7 +21,7 @@ shell_packages = [
 default_shell = "zsh"
 
 # Keep the desktop/keyring-provided SSH agent unless a host overrides this.
-ssh_agent = "system"
+ssh_agent = {"source": "system"}
 
 # git setup
 git_config = {

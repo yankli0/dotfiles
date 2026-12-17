@@ -2,20 +2,16 @@ from pyinfra import host
 from pyinfra.facts.server import User
 from pyinfra.operations import dnf, server
 
+from operations.curl import install_script
+
 shell_packages = host.data.shell_packages
 default_shell = host.data.default_shell
 
-server.shell(
+install_script(
     name="Install Starship with the official installer",
-    commands=[
-        (
-            'if [ ! -x "$HOME/.local/bin/starship" ]; then '
-            'mkdir -p "$HOME/.local/bin" && '
-            "bash -o pipefail -c 'curl -fsSL https://starship.rs/install.sh | "
-            'sh -s -- --yes --bin-dir "$HOME/.local/bin"\'; '
-            "fi"
-        )
-    ],
+    url="https://starship.rs/install.sh",
+    creates="~/.local/bin/starship",
+    args='--yes --bin-dir "$HOME/.local/bin"',
 )
 
 dnf.packages(

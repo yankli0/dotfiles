@@ -1,10 +1,12 @@
-from pathlib import Path
-
 from pyinfra import host
-from pyinfra.operations import files, server
+from pyinfra.facts.server import Home
+from pyinfra.operations import files, git, server
 
 from operations.chezmoi import apply as chezmoi_apply
 from operations.chezmoi import install as chezmoi_install
+
+home = host.get_fact(Home)
+dotfiles_dir = f"{home}/dotfiles"
 
 files.directory(
     name="Create the shared config directory",
@@ -18,10 +20,24 @@ server.hostname(
     _sudo=True,
 )
 
+git.repo(
+    name="Clone dotfiles repository",
+    src=host.data.dotfiles_repo,
+    dest=dotfiles_dir,
+    pull=False,
+)
+
 chezmoi_install(name="Install chezmoi")
 
-if host.name == "@local":
-    chezmoi_apply(
-        name="Apply repository chezmoi files",
-        source_path=str(Path(__file__).resolve().parents[1] / "chezmoi"),
-    )
+ssh_agent = host.data.get("ssh_agent", {"source": "system"})
+chezmoi_apply(
+    name="Apply repository chezmoi files",
+    source_path=f"{dotfiles_dir}/chezmoi",
+    data={
+        "ssh_agent": {
+            "source": ssh_agent.get("source", "system"),
+            "vault": ssh_agent.get("vault", ""),
+            "keyring": ssh_agent.get("keyring", "dbus"),
+        },
+    },
+)
