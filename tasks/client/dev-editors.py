@@ -1,4 +1,6 @@
-from pyinfra.operations import dnf, server
+from pyinfra.operations import dnf
+
+from operations.curl import install_script
 
 # Install vscode
 dnf.key(
@@ -23,13 +25,8 @@ dnf.packages(
 )
 
 # Install zed
-server.shell(
+install_script(
     name="Install Zed with the official installer",
-    commands=[
-        (
-            'if [ ! -x "$HOME/.local/zed.app/bin/zed" ]; then '
-            "bash -o pipefail -c 'curl -fsSL https://zed.dev/install.sh | sh'; "
-            "fi"
-        )
-    ],
+    url="https://zed.dev/install.sh",
+    creates="~/.local/zed.app/bin/zed",
 )

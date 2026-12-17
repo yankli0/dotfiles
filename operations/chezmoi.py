@@ -1,3 +1,4 @@
+import json
 import shlex
 
 from pyinfra import host
@@ -16,6 +17,9 @@ def install():
 
 
 @operation()
-def apply(source_path):
+def apply(source_path, data=None):
     """Apply the tracked chezmoi source files to the user's home directory."""
-    yield (f'PATH="$HOME/.local/bin:$PATH" chezmoi --source {shlex.quote(source_path)} apply')
+    cmd = f'PATH="$HOME/.local/bin:$PATH" chezmoi --source {shlex.quote(source_path)}'
+    if data:
+        cmd += f" --override-data {shlex.quote(json.dumps(data))}"
+    yield f"{cmd} apply"
