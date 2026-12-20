@@ -6,7 +6,7 @@ from operations.chezmoi import apply as chezmoi_apply
 from operations.chezmoi import install as chezmoi_install
 
 home = host.get_fact(Home)
-dotfiles_dir = f"{home}/dotfiles"
+dotfiles_dir = host.data.dotfiles_repo_dir.replace("~/", f"{home}/", 1)
 
 files.directory(
     name="Create the shared config directory",
@@ -21,10 +21,10 @@ server.hostname(
 )
 
 git.repo(
-    name="Clone dotfiles repository",
+    name="Sync dotfiles repository",
     src=host.data.dotfiles_repo,
     dest=dotfiles_dir,
-    pull=False,
+    pull=host.data.dotfiles_repo_pull,
 )
 
 chezmoi_install(name="Install chezmoi")

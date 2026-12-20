@@ -1,16 +1,17 @@
 {{- if eq .ssh_agent.source "proton_pass" -}}
 [Unit]
 Description=Proton Pass SSH Agent
-After=graphical-session.target
+PartOf=proton-pass-ssh-agent.path
 
 [Service]
 Type=simple
 Environment=PROTON_PASS_LINUX_KEYRING={{ .ssh_agent.keyring }}
 ExecStartPre=/usr/bin/rm -f %h/.ssh/proton-pass-agent.sock
 ExecStart=%h/.local/bin/pass-cli ssh-agent start --socket-path %h/.ssh/proton-pass-agent.sock{{- if .ssh_agent.vault }} --vault-name "{{ .ssh_agent.vault }}"{{- end }}
+ExecStopPost=-/usr/bin/rm -f %h/.ssh/proton-pass-agent.sock
 Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=graphical-session.target
+WantedBy=default.target
 {{ end -}}

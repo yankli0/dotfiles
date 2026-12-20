@@ -1,0 +1,11 @@
+{{- if eq .ssh_agent.source "proton_pass" -}}
+[Unit]
+Description=Watch Proton Pass CLI session for SSH Agent
+
+[Path]
+PathModified=%h/.local/share/proton-pass-cli/.session/pass-cli.db
+Unit=proton-pass-ssh-agent.service
+
+[Install]
+WantedBy=default.target
+{{ end -}}

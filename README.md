@@ -11,7 +11,7 @@ curl -fsSL https://raw.githubusercontent.com/yankli0/dotfiles/main/scripts/host.
 Apply the configuration:
 
 ```sh
-cd ~/dotfiles && uv run pyinfra inventory.py deploy.py --dry
+cd ~/.config/dotfiles-repo && uv run pyinfra inventory.py deploy.py --dry
 ```
 
 ## Node

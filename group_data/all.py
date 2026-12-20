@@ -1,6 +1,8 @@
 # Canonical home for shared user configuration files.
 system_config_dir = "~/.config/dotfiles"
 dotfiles_repo = "https://github.com/yankli0/dotfiles.git"
+dotfiles_repo_dir = "~/.config/dotfiles-repo"
+dotfiles_repo_pull = True
 
 # shell setup
 shell_packages = [
@@ -40,6 +42,11 @@ client_flatpak_apps = [
     {"name": "Spotify", "id": "com.spotify.Client"},
     {"name": "Telegram", "id": "org.telegram.desktop"},
     {"name": "Chromium", "id": "org.chromium.Chromium"},
+    {
+        "name": "Sonora",
+        "id": "io.github.nolight132.sonora",
+        "ref": "https://sonorahq.github.io/sonora/sonora.flatpakref",
+    },
     {"name": "Proton Pass", "id": "me.proton.Pass"},
 ]
 

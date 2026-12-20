@@ -4,7 +4,7 @@ personal_machines = [
         {
             "machine_name": "brisingamen",
             "roles": ["shell", "system", "env", "ssh", "client"],
-            "ssh_agent": {"source": "proton_pass", "vault": "dotfiles"},
+            "ssh_agent": {"source": "proton_pass", "vault": "Dotfiles"},
         },
     ),
     (
@@ -12,7 +12,7 @@ personal_machines = [
         {
             "machine_name": "gleipnir",
             "roles": ["shell", "system", "env", "ssh", "client"],
-            "ssh_agent": {"source": "proton_pass", "vault": "dotfiles"},
+            "ssh_agent": {"source": "proton_pass", "vault": "Dotfiles"},
         },
     ),
     ("geko", {"machine_name": "geko", "roles": ["shell", "system", "env", "ssh"]}),
