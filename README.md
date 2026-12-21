@@ -1,8 +1,10 @@
 # Dotfiles
 
+Fedora (`dnf`) machine provisioning with `pyinfra` and `chezmoi`.
+
 ## Host
 
-Bootstrap the host machine (installs `uv` and Tailscale, syncs this repo, and installs project dependencies):
+Bootstrap the host machine (installs `uv` and Tailscale, syncs this repo, and installs project dependencies; requires `sudo` for Tailscale):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yankli0/dotfiles/main/scripts/host.sh | bash

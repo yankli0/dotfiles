@@ -2,15 +2,21 @@ from pathlib import Path
 
 from pyinfra import host, local
 
-TASKS_DIR = Path("tasks")
+TASKS_DIR = Path(__file__).resolve().parent / "tasks"
 
-for role in host.data.get("roles", []):
-    role_path = TASKS_DIR / role
-    task_files = (
-        sorted(path for path in role_path.rglob("*.py") if path.name != "__init__.py")
-        if role_path.is_dir()
-        else [role_path.with_suffix(".py")]
-    )
 
-    for task_file in task_files:
+def resolve_role(role: str) -> list[Path]:
+    role_dir = TASKS_DIR / role
+    if role_dir.is_dir():
+        return sorted(p for p in role_dir.rglob("*.py") if not p.name.startswith("_"))
+
+    role_file = role_dir.with_suffix(".py")
+    if role_file.is_file():
+        return [role_file]
+
+    raise FileNotFoundError(f"Unknown role {role!r}")
+
+
+for role in dict.fromkeys(host.data.get("roles", [])):
+    for task_file in resolve_role(role):
         local.include(task_file.as_posix())

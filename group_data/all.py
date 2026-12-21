@@ -27,7 +27,7 @@ ssh_agent = {"source": "system"}
 
 # git setup
 git_config = {
-    "user.name": "Yaroslav Ustinv",
+    "user.name": "Yaroslav Ustinov",
     "user.email": "y.ustinov2004@gmail.com",
     "init.defaultBranch": "main",
     "pull.rebase": "true",

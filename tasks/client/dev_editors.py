@@ -29,4 +29,5 @@ install_script(
     name="Install Zed with the official installer",
     url="https://zed.dev/install.sh",
     creates="~/.local/zed.app/bin/zed",
+    binary="zed",
 )

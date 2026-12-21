@@ -11,6 +11,7 @@ install_script(
     name="Install Starship with the official installer",
     url="https://starship.rs/install.sh",
     creates="~/.local/bin/starship",
+    binary="starship",
     args='--yes --bin-dir "$HOME/.local/bin"',
 )
 

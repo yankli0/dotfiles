@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 REPO_URL="https://github.com/yankli0/dotfiles.git"
 REPO_DIR="${DOTFILES_DIR:-$HOME/.config/dotfiles-repo}"
 
-curl -LsSf https://astral.sh/uv/install.sh | sh
-curl -fsSL https://tailscale.com/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
+
+if ! command -v uv >/dev/null 2>&1; then
+    curl -fsSL https://astral.sh/uv/install.sh | sh
+fi
+
+if ! command -v tailscale >/dev/null 2>&1; then
+    curl -fsSL https://tailscale.com/install.sh | sh
+fi
 
 if [ -d "$REPO_DIR/.git" ]; then
     git -C "$REPO_DIR" pull --ff-only

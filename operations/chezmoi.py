@@ -1,25 +1,28 @@
 import json
 import shlex
 
-from pyinfra import host
 from pyinfra.api import operation
-from pyinfra.facts.server import Which
+
+from operations.curl import install_script
+from operations.paths import expand_home
 
 
-@operation()
-def install():
+def install(name="Install chezmoi"):
     """Install chezmoi to the user's local bin directory if it is missing."""
-    if host.get_fact(Which, "chezmoi"):
-        return
-
-    yield 'mkdir -p "$HOME/.local/bin"'
-    yield 'curl -fsSL https://get.chezmoi.io | sh -s -- -b "$HOME/.local/bin"'
+    install_script(
+        name=name,
+        url="https://get.chezmoi.io",
+        creates="~/.local/bin/chezmoi",
+        binary="chezmoi",
+        args='-b "$HOME/.local/bin"',
+    )
 
 
 @operation()
 def apply(source_path, data=None):
     """Apply the tracked chezmoi source files to the user's home directory."""
-    cmd = f'PATH="$HOME/.local/bin:$PATH" chezmoi --source {shlex.quote(source_path)}'
+    resolved_source = expand_home(source_path)
+    cmd = f'PATH="$HOME/.local/bin:$PATH" chezmoi --source {shlex.quote(resolved_source)}'
     if data:
         cmd += f" --override-data {shlex.quote(json.dumps(data))}"
     yield f"{cmd} apply"

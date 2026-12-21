@@ -27,6 +27,7 @@ style = "bright-black"
 [git_status]
 format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](218) ($ahead_behind$stashed)]($style)"
 style = "cyan"
+# Zero-width spaces (U+200B) trigger the `(*...)` dirty indicator without printing per-state symbols.
 conflicted = "​"
 untracked = "​"
 modified = "​"
@@ -42,24 +43,6 @@ style = "bright-black"
 [cmd_duration]
 format = "[$duration]($style) "
 style = "yellow"
-
-[jj_bookmark]
-format = "[$bookmark(@$remote)$diverged( \\(+$overflow_count others\\))]($style)"
-style = "bright-black"
-
-[jj_status]
-format = "[[(*$all)](218)]($style)"
-style = "cyan"
-conflicted = "​"
-description_empty = ""
-description_present = ""
-hidden = "​"
-immutable = "​"
-added = "​"
-copied = ""
-deleted = "​"
-modified = "​"
-renamed = "​"
 
 [python]
 format = "[$virtualenv]($style) "

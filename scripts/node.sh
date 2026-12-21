@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
-curl -fsSL https://tailscale.com/install.sh | sh
+if ! command -v tailscale >/dev/null 2>&1; then
+    curl -fsSL https://tailscale.com/install.sh | sh
+fi

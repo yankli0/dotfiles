@@ -10,6 +10,6 @@ dnf.packages(
 )
 
 flatpak_install_apps(
-    name="Install game launchers from Flathub",
-    apps=host.data.games_flatpak_apps,
+    name="Install Flatpak applications",
+    apps=[*host.data.client_flatpak_apps, *host.data.games_flatpak_apps],
 )
