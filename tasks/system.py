@@ -3,7 +3,7 @@ import shlex
 from pyinfra import host
 from pyinfra.facts.files import File
 from pyinfra.facts.server import User
-from pyinfra.operations import files, git, server
+from pyinfra.operations import files, git, server, systemd
 
 from operations.chezmoi import apply as chezmoi_apply
 from operations.chezmoi import install as chezmoi_install
@@ -31,6 +31,15 @@ if host.data.get("linger") and not host.get_fact(File, f"/var/lib/systemd/linger
         name=f"Enable systemd lingering for {user}",
         commands=[f"loginctl enable-linger {shlex.quote(user)}"],
         _sudo=True,
+    )
+
+if host.get_fact(File, "/usr/lib/systemd/user/oo7-daemon.service"):
+    systemd.service(
+        name="Enable and start oo7-daemon secret service",
+        service="oo7-daemon.service",
+        running=True,
+        enabled=True,
+        user_mode=True,
     )
 
 git.repo(

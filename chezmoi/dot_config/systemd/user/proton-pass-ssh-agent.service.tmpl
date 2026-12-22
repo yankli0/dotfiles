@@ -2,6 +2,10 @@
 [Unit]
 Description=Proton Pass SSH Agent
 PartOf=proton-pass-ssh-agent.path
+{{- if eq .ssh_agent.keyring "dbus" }}
+Wants=dbus-org.freedesktop.secrets.service
+After=dbus-org.freedesktop.secrets.service
+{{- end }}
 
 [Service]
 Type=simple
