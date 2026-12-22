@@ -23,11 +23,21 @@ shell_packages = [
 
 default_shell = "zsh"
 
+# env setup (system runtime/linker deps for mise-managed tools like Node and Rust)
+env_packages = [
+    "libatomic",
+    "gcc",
+]
+
 # Keep the desktop/keyring-provided SSH agent unless a host overrides this.
 ssh_agent = {"source": "system"}
 
 # Optional per-host desktop configuration (e.g. COSMIC theme bundle).
 desktop = None
+
+# Syncthing GUI exposure over Tailscale Serve (https://<host>.<tailnet>.ts.net:<port>)
+syncthing_tailscale_serve = True
+syncthing_tailscale_port = 8384
 
 # git setup
 git_config = {

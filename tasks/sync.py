@@ -1,4 +1,5 @@
-from pyinfra.operations import dnf, systemd
+from pyinfra import host
+from pyinfra.operations import dnf, server, systemd
 
 from operations.firewalld import allow_service as firewalld_allow_service
 
@@ -27,3 +28,15 @@ systemd.service(
     enabled=True,
     user_mode=True,
 )
+
+if host.data.get("syncthing_tailscale_serve"):
+    port = host.data.get("syncthing_tailscale_port", 8384)
+    server.shell(
+        name="Allow Syncthing GUI access via Tailscale hostname",
+        commands=["syncthing cli config gui insecure-skip-host-check set true"],
+    )
+    server.shell(
+        name="Expose Syncthing GUI via Tailscale Serve",
+        commands=[f"timeout 15 tailscale serve --bg --https={port} 8384"],
+        _sudo=True,
+    )
