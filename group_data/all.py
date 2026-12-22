@@ -36,6 +36,7 @@ git_config = {
     "init.defaultBranch": "main",
     "pull.rebase": "true",
     "fetch.prune": "true",
+    "url.git@github.com:.pushInsteadOf": "https://github.com/",
 }
 
 # Flatpak applications
