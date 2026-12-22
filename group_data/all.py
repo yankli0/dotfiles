@@ -3,6 +3,7 @@ system_config_dir = "~/.config/dotfiles"
 dotfiles_repo = "https://github.com/yankli0/dotfiles.git"
 dotfiles_repo_dir = "~/.config/dotfiles-repo"
 dotfiles_repo_pull = True
+linger = False
 
 # shell setup
 shell_packages = [
