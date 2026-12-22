@@ -46,6 +46,7 @@ uv run pyinfra inventory.py deploy.py --limit <name> --use-sudo-password
 ### Step 4: Post-deploy (optional, based on roles)
 
 - **Shell / Desktop (`shell`, `client`):** log out and back in so `zsh`, `SSH_AUTH_SOCK`, and Flatpak apps take effect.
+- **COSMIC Theme (`desktop.type: cosmic`):** open **COSMIC Settings → Desktop → Appearance** and select the installed theme bundle.
 - **Proton Pass (`ssh_agent: proton_pass`):** run `pass-cli login` on the new machine (with desktop keyring unlocked); `proton-pass-ssh-agent.path` starts the SSH agent automatically.
 - **Syncthing (`sync`):** open `http://127.0.0.1:8384` in a browser to pair devices and share folders. For a headless host, tunnel the UI over SSH:
 

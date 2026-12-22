@@ -26,6 +26,9 @@ default_shell = "zsh"
 # Keep the desktop/keyring-provided SSH agent unless a host overrides this.
 ssh_agent = {"source": "system"}
 
+# Optional per-host desktop configuration (e.g. COSMIC theme bundle).
+desktop = None
+
 # git setup
 git_config = {
     "user.name": "Yaroslav Ustinov",
