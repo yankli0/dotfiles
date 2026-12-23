@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="generic">
-  <id>com.system76.CosmicThemeBundle.gruvbox-dark-2</id>
+  <id>com.system76.CosmicThemeBundle.gleipnir</id>
   <name>gleipnir</name>
   <summary>Cosmic theme bundle</summary>
   <description>
@@ -14,6 +14,6 @@
     <value key="x-cosmic-slug">gleipnir</value>
     <value key="x-cosmic-mode">dark</value>
     <value key="x-cosmic-parts">Theme,Builder,Background</value>
-    <value key="x-cosmic-assets">[(id:"com.system76.CosmicThemeBundle.gruvbox-dark-2.wallpapers",kind:Wallpaper,path:"data/cosmic/gleipnir/wallpapers",name:"gleipnir"),(id:"com.system76.CosmicThemeBundle.gruvbox-dark-2.fonts.jetbrainsmono-nerd-font",kind:Font,path:"data/fonts/com.system76.CosmicThemeBundle.gruvbox-dark-2.fonts.jetbrainsmono-nerd-font",name:"JetBrainsMono Nerd Font")]</value>
+    <value key="x-cosmic-assets">[(id:"com.system76.CosmicThemeBundle.gleipnir.wallpapers",kind:Wallpaper,path:"data/cosmic/gleipnir/wallpapers",name:"gleipnir"),(id:"com.system76.CosmicThemeBundle.gleipnir.fonts.jetbrainsmono-nerd-font",kind:Font,path:"data/fonts/com.system76.CosmicThemeBundle.gleipnir.fonts.jetbrainsmono-nerd-font",name:"JetBrainsMono Nerd Font")]</value>
   </custom>
 </component>

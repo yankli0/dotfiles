@@ -1,21 +1,16 @@
 import shlex
 
-from pyinfra import host
 from pyinfra.api import operation
-from pyinfra.facts.files import File
 
 from operations.paths import expand_home
 
 
 @operation()
 def install_theme_bundle(theme: str, bundle_dir: str):
-    """Install a COSMIC theme bundle into user XDG directories if not already installed."""
+    """Install or update a COSMIC theme bundle in user XDG directories."""
     home = expand_home("~")
     remote_bundle = expand_home(bundle_dir)
     metainfo_name = f"com.system76.CosmicThemeBundle.{theme}.metainfo.xml"
-
-    if host.get_fact(File, f"{home}/.local/share/metainfo/{metainfo_name}"):
-        return
 
     yield (
         f"mkdir -p {shlex.quote(f'{home}/.local/share/metainfo')} "
