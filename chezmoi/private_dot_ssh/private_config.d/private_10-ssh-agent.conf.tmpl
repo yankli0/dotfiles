@@ -1,4 +1,0 @@
-{{- if eq .ssh_agent.source "proton_pass" -}}
-Host *
-    IdentityAgent ~/{{ .ssh_agent.socket }}
-{{ end -}}

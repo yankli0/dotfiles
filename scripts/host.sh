@@ -10,6 +10,10 @@ if ! command -v uv >/dev/null 2>&1; then
     curl -fsSL https://astral.sh/uv/install.sh | sh
 fi
 
+if ! command -v just >/dev/null 2>&1; then
+    sudo dnf install -y just
+fi
+
 if ! command -v tailscale >/dev/null 2>&1; then
     curl -fsSL https://tailscale.com/install.sh | sh
 fi
