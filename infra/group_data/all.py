@@ -1,11 +1,14 @@
 # Canonical home for shared user configuration files.
 system_config_dir = "~/.config/dotfiles"
-dotfiles_repo = "https://github.com/yankli0/dotfiles.git"
 dotfiles_repo_dir = "~/.config/dotfiles-repo"
 
-# shell setup
-shell_packages = [
+# Base packages installed on all hosts
+base_packages = [
+    # Shell & CLI
     "zsh",
+    "neovim",
+    "vim",
+    "nano",
     "eza",
     "ripgrep",
     "bat",
@@ -15,17 +18,15 @@ shell_packages = [
     "fastfetch",
     "tmux",
     "git",
+    "jq",
     "zsh-autosuggestions",
     "zsh-syntax-highlighting",
-]
-
-default_shell = "zsh"
-
-# env setup (system runtime/linker deps for mise-managed tools like Node and Rust)
-env_packages = [
+    # Runtime / linker deps for mise-managed tools (Node, Rust, etc.)
     "libatomic",
     "gcc",
 ]
+
+default_shell = "zsh"
 
 # Keep the desktop/keyring-provided SSH agent unless a group or host overrides this.
 ssh_agent = {"source": "system", "vault": "", "keyring": "dbus", "socket": ""}

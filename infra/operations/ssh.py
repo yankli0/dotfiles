@@ -3,7 +3,7 @@ import io
 from pyinfra import host
 from pyinfra.api import deploy
 from pyinfra.facts.files import FileContents
-from pyinfra.operations import dnf, files, systemd
+from pyinfra.operations import files, systemd
 
 from infra.operations.curl import install_script
 from infra.utils.paths import expand_home
@@ -12,7 +12,6 @@ SSH_CONFIG_INCLUDE = "Include config.d/*.conf"
 
 
 def _install_proton_pass() -> None:
-    dnf.packages(name="Install jq", packages=["jq"], _sudo=True)
     install_script(
         name="Install Proton Pass CLI",
         url="https://proton.me/download/pass-cli/install.sh",

@@ -6,11 +6,11 @@ REPO_ROOT = INFRA_DIR.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from pyinfra import host, local
+from pyinfra import host, local  # noqa: E402
 
 TASKS_DIR = INFRA_DIR / "tasks"
 
-for task in ("shell.py", "system.py", "env.py", "ssh.py", "sync.py", "tailscale.py"):
+for task in ("base.py", "ssh.py", "services.py"):
     local.include((TASKS_DIR / task).as_posix())
 
 for group in host.groups:

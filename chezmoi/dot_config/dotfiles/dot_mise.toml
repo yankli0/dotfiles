@@ -1,9 +1,14 @@
+[settings]
+minimum_release_age = "7d"
+
 [env]
 GOPATH = "{{env.HOME}}/.config/go"
 _.path = ["{{env.HOME}}/.config/go/bin"]
 
 [tools]
 
+chezmoi = "latest"
+starship = "latest"
 lazydocker = "latest"
 lazygit = "latest"
 node = "lts"

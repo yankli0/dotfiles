@@ -1,5 +1,5 @@
 # Default values for standalone `chezmoi` runs.
-# Overridden per host by `infra/config.py` -> `HostConfig.to_chezmoi_data()`.
+# Overridden per host by `infra/tasks/base.py` using `infra/group_data/` and `infra/inventory.py`.
 
 [ssh_agent]
 source = "system"

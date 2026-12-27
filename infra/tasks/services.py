@@ -2,7 +2,9 @@ from pyinfra.operations import dnf, systemd
 
 from infra.operations.firewalld import allow_service as firewalld_allow_service
 from infra.operations.syncthing import allow_tailscale_host
+from infra.operations.tailscale import serve_configured
 
+# Syncthing
 dnf.packages(
     name="Install Syncthing",
     packages=["syncthing"],
@@ -25,3 +27,6 @@ systemd.service(
 )
 
 allow_tailscale_host(name="Allow Syncthing GUI access via Tailscale hostname")
+
+# Tailscale Serve (exposes all services declared in host.data.tailscale_serve)
+serve_configured()
