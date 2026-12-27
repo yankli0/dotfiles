@@ -1,0 +1,11 @@
+# Default values for standalone `chezmoi` runs.
+# Overridden per host by `infra/config.py` -> `HostConfig.to_chezmoi_data()`.
+
+[ssh_agent]
+source = "system"
+vault = ""
+keyring = "dbus"
+socket = ""
+
+[desktop]
+ghostty_theme = ""

@@ -28,8 +28,8 @@ if command -v starship >/dev/null 2>&1; then
 fi
 {{- if eq .ssh_agent.source "proton_pass" }}
 export PROTON_PASS_LINUX_KEYRING="{{ .ssh_agent.keyring }}"
-if [[ -z "$SSH_CONNECTION" && -S "$HOME/.ssh/proton-pass-agent.sock" ]]; then
-  export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-agent.sock"
+if [[ -z "$SSH_CONNECTION" && -S "$HOME/{{ .ssh_agent.socket }}" ]]; then
+  export SSH_AUTH_SOCK="$HOME/{{ .ssh_agent.socket }}"
 fi
 {{- end }}
 

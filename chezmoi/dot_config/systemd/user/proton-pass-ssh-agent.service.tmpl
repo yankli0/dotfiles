@@ -10,9 +10,9 @@ After=dbus-org.freedesktop.secrets.service
 [Service]
 Type=simple
 Environment=PROTON_PASS_LINUX_KEYRING={{ .ssh_agent.keyring }}
-ExecStartPre=/usr/bin/rm -f %h/.ssh/proton-pass-agent.sock
-ExecStart=%h/.local/bin/pass-cli ssh-agent start --socket-path %h/.ssh/proton-pass-agent.sock{{- if .ssh_agent.vault }} --vault-name "{{ .ssh_agent.vault }}"{{- end }}
-ExecStopPost=-/usr/bin/rm -f %h/.ssh/proton-pass-agent.sock
+ExecStartPre=/usr/bin/rm -f %h/{{ .ssh_agent.socket }}
+ExecStart=%h/.local/bin/pass-cli ssh-agent start --socket-path %h/{{ .ssh_agent.socket }}{{- if .ssh_agent.vault }} --vault-name "{{ .ssh_agent.vault }}"{{- end }}
+ExecStopPost=-/usr/bin/rm -f %h/{{ .ssh_agent.socket }}
 Restart=on-failure
 RestartSec=5
 

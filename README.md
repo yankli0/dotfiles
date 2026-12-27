@@ -1,6 +1,13 @@
 # Dotfiles
 
-Fedora (`dnf`) machine provisioning with `pyinfra` and `chezmoi`.
+Fedora (`dnf`) machine provisioning with `pyinfra` (`infra/`) and user dotfiles with `chezmoi` (`chezmoi/`).
+
+## Layout
+
+- `infra/` — pyinfra inventory (`workstations` / `servers`), `group_data/`, tasks, custom operations, and COSMIC theme assets
+- `chezmoi/` — user dotfiles and templates (`.chezmoidata.toml` documents the minimal data contract passed from `infra/`)
+- `scripts/` — bootstrap scripts for control host (`host.sh`) and nodes (`node.sh`)
+- `docs/` — documentation and agent conventions
 
 ## Host
 
@@ -13,14 +20,14 @@ curl -fsSL https://raw.githubusercontent.com/yankli0/dotfiles/main/scripts/host.
 Apply configuration to all hosts:
 
 ```sh
-cd ~/.config/dotfiles-repo && uv run pyinfra inventory.py deploy.py --use-sudo-password --dry
+cd ~/.config/dotfiles-repo && uv run pyinfra infra/inventory.py infra/deploy.py --use-sudo-password --dry
 ```
 
 ## Add a new device
 
 ### Step 1: Register the device
 
-Add the machine to `inventory.py` with its `machine_name`, `roles`, and any host overrides (e.g. `"linger": True` for headless servers, `"ssh_agent": {"source": "proton_pass", "vault": "Dotfiles"}` for Proton Pass SSH).
+Add the machine to `workstations` or `servers` in `infra/inventory.py` with its `machine_name` and any per-host overrides (group defaults live in `infra/group_data/`).
 
 ### Step 2: Connect the new machine to Tailscale
 
@@ -39,15 +46,15 @@ Verify SSH (`ssh <name> true`), then dry-run and apply:
 
 ```sh
 cd ~/.config/dotfiles-repo
-uv run pyinfra inventory.py deploy.py --limit <name> --use-sudo-password --dry
-uv run pyinfra inventory.py deploy.py --limit <name> --use-sudo-password
+uv run pyinfra infra/inventory.py infra/deploy.py --limit <name> --use-sudo-password --dry
+uv run pyinfra infra/inventory.py infra/deploy.py --limit <name> --use-sudo-password
 ```
 
-### Step 4: Post-deploy (optional, based on roles)
+### Step 4: Post-deploy (optional)
 
-- **Shell / Desktop (`shell`, `client`):** log out and back in so `zsh`, `SSH_AUTH_SOCK`, and Flatpak apps take effect.
-- **COSMIC Theme (`desktop.type: cosmic`):** open **COSMIC Settings → Desktop → Appearance** and select the installed theme bundle.
-- **Proton Pass (`ssh_agent: proton_pass`):** run `pass-cli login` on the new machine (with desktop keyring unlocked); `proton-pass-ssh-agent.path` starts the SSH agent automatically.
-- **Syncthing (`sync`):** open `http://127.0.0.1:8384` locally, or `https://<name>.<tailnet>.ts.net:8384` for any host (exposed automatically via `tailscale serve`).
+- **Shell / Desktop (`workstations`):** log out and back in so `zsh`, `SSH_AUTH_SOCK`, and Flatpak apps take effect.
+- **COSMIC Theme (`desktop.cosmic_theme`):** open **COSMIC Settings → Desktop → Appearance** and select the installed theme bundle.
+- **Proton Pass (`ssh_agent.source: proton_pass`):** run `pass-cli login` on the new machine (with desktop keyring unlocked); `proton-pass-ssh-agent.path` starts the SSH agent automatically.
+- **Syncthing:** open `http://127.0.0.1:8384` locally, or `https://<name>.<tailnet>.ts.net:8384` for any host (exposed automatically via `tailscale serve`).
 
   *(For Tailscale/LAN-only syncing: disable Global Discovery & Relaying in Settings → Connections, and set peer addresses to `tcp://<name>:22000, quic://<name>:22000, dynamic`.)*

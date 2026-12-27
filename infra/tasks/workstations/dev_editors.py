@@ -1,8 +1,7 @@
 from pyinfra.operations import dnf
 
-from operations.curl import install_script
+from infra.operations.curl import install_script
 
-# Install vscode
 dnf.key(
     name="Import Microsoft package signing key",
     src="https://packages.microsoft.com/keys/microsoft.asc",
@@ -24,7 +23,6 @@ dnf.packages(
     _sudo=True,
 )
 
-# Install zed
 install_script(
     name="Install Zed with the official installer",
     url="https://zed.dev/install.sh",

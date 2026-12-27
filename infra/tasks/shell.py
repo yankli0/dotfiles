@@ -2,10 +2,7 @@ from pyinfra import host
 from pyinfra.facts.server import User
 from pyinfra.operations import dnf, server
 
-from operations.curl import install_script
-
-shell_packages = host.data.shell_packages
-default_shell = host.data.default_shell
+from infra.operations.curl import install_script
 
 install_script(
     name="Install Starship with the official installer",
@@ -17,13 +14,13 @@ install_script(
 
 dnf.packages(
     name="Install shell packages",
-    packages=shell_packages,
+    packages=host.data.shell_packages,
     _sudo=True,
 )
 
 server.user(
-    name=f"Set default shell to {default_shell}",
+    name=f"Set default shell to {host.data.default_shell}",
     user=host.get_fact(User),
-    shell=f"/usr/bin/{default_shell}",
+    shell=f"/usr/bin/{host.data.default_shell}",
     _sudo=True,
 )
