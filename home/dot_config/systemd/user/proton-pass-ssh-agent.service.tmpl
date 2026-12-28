@@ -1,5 +1,4 @@
-{{- if has "ssh" .modules -}}
-{{- range .extra_ssh_agents -}}
+{{- range .ssh.extra_ssh_agents -}}
 {{- if eq .name "proton_pass" -}}
 [Unit]
 Description=Proton Pass SSH Agent
@@ -21,5 +20,4 @@ RestartSec=5
 [Install]
 WantedBy=default.target
 {{ end -}}
-{{- end -}}
 {{- end -}}

@@ -14,22 +14,26 @@ def apply():
         _sudo=True,
     )
 
+    shell = host.data.default_shell
+    shell_name = shell["name"]
+    shell_extra_packages = shell.get("extra_packages") or []
+
     dnf.packages(
         name="Install base packages",
         packages=[
-            host.data.default_shell,
+            shell_name,
             *host.data.shell_apps,
             *host.data.shell_tools,
-            *host.data.extra_shell_packages,
+            *shell_extra_packages,
             *host.data.system_packages,
         ],
         _sudo=True,
     )
 
     server.user(
-        name=f"Set default shell to {host.data.default_shell}",
+        name=f"Set default shell to {shell_name}",
         user=host.get_fact(User),
-        shell=f"/usr/bin/{host.data.default_shell}",
+        shell=f"/usr/bin/{shell_name}",
         _sudo=True,
     )
 

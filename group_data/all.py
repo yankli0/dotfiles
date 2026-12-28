@@ -1,6 +1,12 @@
 dotfiles_repo_dir = "~/.config/dotfiles-repo"
 
-default_shell = "zsh"
+default_shell = {
+    "name": "zsh",
+    "extra_packages": [
+        "zsh-autosuggestions",
+        "zsh-syntax-highlighting",
+    ],
+}
 
 # Interactive terminal apps
 shell_apps = [
@@ -22,12 +28,6 @@ shell_tools = [
     "git",
     "jq",
     "just",
-]
-
-# Zsh plugin packages (also sourced in ~/.zshrc via chezmoi)
-extra_shell_packages = [
-    "zsh-autosuggestions",
-    "zsh-syntax-highlighting",
 ]
 
 # Runtime / linker deps for mise-managed tools & virtualization

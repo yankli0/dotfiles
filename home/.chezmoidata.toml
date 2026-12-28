@@ -1,8 +1,10 @@
 # Default values for standalone `chezmoi` runs.
-# Overridden per host by `deploy.py` using `group_data/` and `inventory.py`.
+# Overridden per host by `deploy.py` via each enabled module's `link.py`.
 
-modules = ["base"]
-extra_shell_packages = []
+[base.zsh]
+plugins = []
+
+[ssh]
 extra_ssh_agents = []
 
 [desktop.ghostty]

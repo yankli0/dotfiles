@@ -26,27 +26,15 @@ fi
 if command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"
 fi
-{{- if and (has "ssh" .modules) .extra_ssh_agents }}
-{{- range .extra_ssh_agents }}
-{{- if eq .name "proton_pass" }}
-export PROTON_PASS_LINUX_KEYRING="{{ .keyring }}"
-{{- end }}
-{{- end }}
-if [[ -z "$SSH_CONNECTION" ]]; then
-  for _sock in{{ range .extra_ssh_agents }} "$HOME/{{ .socket }}"{{ end }}; do
-    if [[ -S "$_sock" ]]; then
-      export SSH_AUTH_SOCK="$_sock"
-      break
-    fi
-  done
-  unset _sock
-fi
-{{- end }}
+for _f in ~/.config/zsh/conf.d/*.zsh(N); do
+  source "$_f"
+done
+unset _f
 
-{{- if .extra_shell_packages }}
+{{- if .base.zsh.plugins }}
 
 # plugins
-{{ range .extra_shell_packages }}
+{{ range .base.zsh.plugins }}
 if [[ -r /usr/share/{{ . }}/{{ . }}.zsh ]]; then
   source /usr/share/{{ . }}/{{ . }}.zsh
 fi

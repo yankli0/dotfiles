@@ -1,7 +1,0 @@
-{{- if not (has "base" .modules) }}
-.zshrc
-.config/fastfetch
-.config/mise
-.config/starship.toml
-.config/tmux
-{{- end }}
