@@ -14,9 +14,9 @@ run host="all" module="" *args:
 dry host="all" module="" *args:
     {{pyinfra}} deploy.py --use-sudo-password --dry {{ if module != "" { "--data only_module=" + module } else { "" } }} {{ if host != "all" { "--limit " + host } else { "" } }} {{args}}
 
-# Validate chezmoi link.py declarations against home/
+# Validate host settings and test-apply dotfiles for all hosts
 check:
-    uv run python -c "import importlib; from pathlib import Path; from ops.chezmoi import validate_links; validate_links(Path('home'), {p.parent.name: importlib.import_module(f'modules.{p.parent.name}.link').FILES for p in sorted(Path('modules').glob('*/link.py'))}); print('OK')"
+    uv run python check.py
 
 # Show resolved inventory and host data
 inventory:

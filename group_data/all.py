@@ -1,8 +1,8 @@
-dotfiles_repo_dir = "~/.config/dotfiles-repo"
+chezmoi_source_dir = "~/.local/share/dotfiles-source"
 
 default_shell = {
     "name": "zsh",
-    "extra_packages": [
+    "plugins": [
         "zsh-autosuggestions",
         "zsh-syntax-highlighting",
     ],
@@ -39,9 +39,6 @@ system_packages = [
 
 # Extra SSH agents configured on top of the system default (list of provider dicts).
 extra_ssh_agents = []
-
-# Optional per-host desktop configuration (COSMIC theme bundle, Ghostty theme).
-desktop = None
 
 # Services exposed over Tailscale Serve: {name: {"https_port": ..., "target": ...}}
 tailscale_serve = {

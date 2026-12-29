@@ -249,11 +249,15 @@ name = "dotfiles"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "pydantic" },
     { name = "pyinfra" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pyinfra", specifier = ">=3.11.3" }]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pyinfra", specifier = ">=3.11.3" },
+]
 
 [[package]]
 name = "gevent"
