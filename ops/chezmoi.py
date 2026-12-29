@@ -23,7 +23,7 @@ def apply(source_path: str, data: dict):
         "mise", "exec", "chezmoi@latest", "--",
         "chezmoi", "--source", QuoteString(_expand_home(source_path)),
         "--override-data", QuoteString(json.dumps(data)),
-        "apply",
+        "apply", "--force",
     )
 
 
