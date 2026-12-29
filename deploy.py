@@ -6,9 +6,9 @@ from modules.server.deploy import apply as server
 from modules.shell.deploy import apply as shell
 from modules.ssh.deploy import apply as ssh
 from modules.system.deploy import apply as system
+from core.collect import collect_dotfiles
+from core.schema import module_data
 from ops.chezmoi import sync_and_apply
-from ops.collect import collect_dotfiles
-from ops.schema import module_data
 
 MODULES = {
     "system": system,

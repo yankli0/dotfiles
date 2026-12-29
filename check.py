@@ -5,8 +5,8 @@ import subprocess
 import tempfile
 
 from inventory import servers, workstations
-from ops.collect import ROOT, collect_dotfiles
-from ops.schema import module_data
+from core.collect import ROOT, collect_dotfiles
+from core.schema import module_data
 
 for group, hosts in (("workstations", workstations), ("servers", servers)):
     defaults = runpy.run_path(str(ROOT / "group_data/all.py"))

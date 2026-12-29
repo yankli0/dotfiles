@@ -2,7 +2,7 @@ from typing import NotRequired, TypedDict
 
 from pydantic import with_config
 
-from ops.schema import STRICT
+from core.schema import STRICT
 
 
 @with_config(STRICT)

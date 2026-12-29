@@ -13,7 +13,8 @@ All provisioning — pyinfra modules, COSMIC theme bundles, and `chezmoi` templa
 - `check.py` — local verification (`just check`): validates every host's settings and applies its collected dotfiles into a temporary home (requires `chezmoi` on `PATH`)
 - `group_data/` — shared defaults (`all.py`), workstation settings (`workstations.py`), and server settings (`servers.py`)
 - `modules/` — concrete module packages (`system/`, `shell/`, `ssh/`, `network/`, `desktop/`, `server/`), each with `schema.py` and optional `deploy.py`, `dotfiles/`, `tasks/`, and `assets/`
-- `ops/` — custom pyinfra operations, facts, `collect.py` (merges `dotfiles/` into `build/<machine>/`), and `schema.py` (pydantic validation)
+- `ops/` — pyinfra operations and facts (check the host, then change it)
+- `core/` — plain Python that runs only on your machine: `collect.py` (merges `dotfiles/` into `build/<machine>/`) and `schema.py` (pydantic validation)
 - `build/` — generated per-machine collected chezmoi source directories (gitignored; edit files in `modules/`, never in `build/`)
 - `justfile` — shortcuts for running full deploys, single modules, dry runs, checks, and inventory inspection
 - `scripts/` — bootstrap scripts for control host (`host.sh`) and nodes (`node.sh`)
@@ -60,7 +61,7 @@ List `system` first and `shell` early in a host's `modules`: later modules may d
 
 - **pyinfra only:** create `modules/<name>/schema.py` with `class Settings(TypedDict)` and `modules/<name>/deploy.py` with `@deploy(...) def apply()`, register it in `MODULES` in `deploy.py`, add its settings to `group_data/` or `inventory.py`, and add `"<name>"` to a host's `modules`.
 - **Dotfiles only:** create `modules/<name>/schema.py` (with `pass` if it expects no settings) and put chezmoi files in `modules/<name>/dotfiles/`. No `deploy.py` needed.
-- **Both:** add `schema.py`, `deploy.py`, and `dotfiles/`. Put `@with_config(STRICT)` (from `ops.schema`) on every nested `TypedDict`, and wrap optional keys in `NotRequired[...]`.
+- **Both:** add `schema.py`, `deploy.py`, and `dotfiles/`. Put `@with_config(STRICT)` (from `core.schema`) on every nested `TypedDict`, and wrap optional keys in `NotRequired[...]`.
 
 ### Limits
 
