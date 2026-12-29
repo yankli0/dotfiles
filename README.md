@@ -1,6 +1,6 @@
 # Dotfiles
 
-Fedora (`dnf`) machine provisioning with `pyinfra` (`inventory.py`, `deploy.py`, `modules/`, `ops/`) and collected per-module user dotfiles with `chezmoi` (`modules/<name>/dotfiles/`, merged into `build/<machine>/` at deploy time).
+Fedora (`dnf`) machine provisioning with `pyinfra` (`inventory.py`, `deploy.py`, `modules/`, `core/`) and collected per-module user dotfiles with `chezmoi` (`modules/<name>/dotfiles/`, merged into `build/<machine>/` at deploy time).
 
 All provisioning — pyinfra modules, COSMIC theme bundles, and `chezmoi` templates — runs directly from your local checkout (applied directly on `@local` and synced over SSH to remote hosts).
 
@@ -13,8 +13,7 @@ All provisioning — pyinfra modules, COSMIC theme bundles, and `chezmoi` templa
 - `check.py` — local verification (`just check`): validates every host's settings and applies its collected dotfiles into a temporary home (requires `chezmoi` on `PATH`)
 - `group_data/` — shared defaults (`all.py`), workstation settings (`workstations.py`), and server settings (`servers.py`)
 - `modules/` — concrete module packages (`system/`, `shell/`, `ssh/`, `network/`, `desktop/`, `server/`), each with `schema.py` and optional `deploy.py`, `dotfiles/`, `tasks/`, and `assets/`
-- `ops/` — pyinfra operations and facts (check the host, then change it)
-- `core/` — plain Python that runs only on your machine: `collect.py` (merges `dotfiles/` into `build/<machine>/`) and `schema.py` (pydantic validation)
+- `core/` — deploy-wide support: local Python (`collect.py` merges `dotfiles/` into `build/<machine>/`, `schema.py` runs pydantic validation) and `operations/` (pyinfra operations, facts, and reusable `@deploy` helpers)
 - `build/` — generated per-machine collected chezmoi source directories (gitignored; edit files in `modules/`, never in `build/`)
 - `justfile` — shortcuts for running full deploys, single modules, dry runs, checks, and inventory inspection
 - `scripts/` — bootstrap scripts for control host (`host.sh`) and nodes (`node.sh`)

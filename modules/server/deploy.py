@@ -6,7 +6,7 @@ from pyinfra.facts.files import File
 from pyinfra.facts.server import User
 from pyinfra.operations import server
 
-from ops.restic import configure_backup
+from core.operations.restic import configure_backup
 
 
 @deploy("Server")

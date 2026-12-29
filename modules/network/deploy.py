@@ -1,9 +1,9 @@
 from pyinfra.api import deploy
 from pyinfra.operations import dnf, systemd
 
-from ops.firewalld import allow_service as firewalld_allow_service
-from ops.syncthing import allow_tailscale_host
-from ops.tailscale import serve_configured
+from core.operations.firewalld import allow_service as firewalld_allow_service
+from core.operations.syncthing import allow_tailscale_host
+from core.operations.tailscale import serve_configured
 
 
 @deploy("Network")

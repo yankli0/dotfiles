@@ -7,8 +7,8 @@ from modules.shell.deploy import apply as shell
 from modules.ssh.deploy import apply as ssh
 from modules.system.deploy import apply as system
 from core.collect import collect_dotfiles
+from core.operations.chezmoi import sync_and_apply
 from core.schema import module_data
-from ops.chezmoi import sync_and_apply
 
 MODULES = {
     "system": system,

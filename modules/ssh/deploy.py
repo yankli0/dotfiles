@@ -3,7 +3,7 @@ from pyinfra.api import deploy
 from pyinfra.facts.files import File
 from pyinfra.operations import systemd
 
-from ops.ssh import configure_agents, ensure_config_include
+from core.operations.ssh import configure_agents, ensure_config_include
 
 
 @deploy("SSH")

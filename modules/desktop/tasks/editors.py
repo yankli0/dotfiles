@@ -1,7 +1,7 @@
 from pyinfra.api import deploy
 from pyinfra.operations import dnf
 
-from ops.curl import install_script
+from core.operations.curl import install_script
 
 
 @deploy("Editors")

@@ -6,7 +6,7 @@ from pyinfra.facts.files import FileContents
 from pyinfra.facts.server import Home
 from pyinfra.operations import files, systemd
 
-from ops.curl import install_script
+from core.operations.curl import install_script
 
 SSH_CONFIG_INCLUDE = "Include config.d/*.conf"
 

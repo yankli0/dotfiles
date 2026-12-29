@@ -6,7 +6,7 @@ from pyinfra.api import QuoteString, StringCommand, deploy, operation
 from pyinfra.facts.server import Home
 from pyinfra.operations import files
 
-from ops.curl import install_script
+from core.operations.curl import install_script
 
 
 def _expand_home(path: str) -> str:
