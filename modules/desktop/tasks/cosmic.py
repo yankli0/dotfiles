@@ -5,7 +5,7 @@ from pyinfra.api import deploy
 
 from ops.cosmic import install_theme_bundle
 
-THEMES_DIR = Path(__file__).resolve().parents[1] / "files" / "themes"
+THEMES_DIR = Path(__file__).resolve().parents[1] / "assets" / "themes"
 
 
 @deploy("COSMIC theme")

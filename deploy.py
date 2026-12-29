@@ -1,46 +1,30 @@
-from pathlib import Path
-
 from pyinfra import host
 
-from modules import base, desktop, server, ssh, syncthing, tailscale
-from modules.base import link as base_link
-from modules.desktop import link as desktop_link
-from modules.ssh import link as ssh_link
-from ops.chezmoi import sync_and_apply as chezmoi_sync_and_apply, validate_links
-
-REPO_ROOT = Path(__file__).resolve().parent
+from modules.desktop.deploy import apply as desktop
+from modules.network.deploy import apply as network
+from modules.server.deploy import apply as server
+from modules.shell.deploy import apply as shell
+from modules.ssh.deploy import apply as ssh
+from modules.system.deploy import apply as system
+from ops.chezmoi import sync_and_apply
+from ops.collect import collect_dotfiles
+from ops.schema import module_data
 
 MODULES = {
-    "base": base.apply,
-    "ssh": ssh.apply,
-    "tailscale": tailscale.apply,
-    "syncthing": syncthing.apply,
-    "server": server.apply,
-    "desktop": desktop.apply,
+    "system": system,
+    "shell": shell,
+    "ssh": ssh,
+    "network": network,
+    "desktop": desktop,
+    "server": server,
 }
 
-LINKS = {
-    "base": base_link,
-    "ssh": ssh_link,
-    "desktop": desktop_link,
-}
-
-validate_links(REPO_ROOT / "home", {name: mod.FILES for name, mod in LINKS.items()})
+# 1. validate settings, 2. collect and apply dotfiles, 3. run modules
+data = module_data(host.data.modules, host.data.get)
+source = collect_dotfiles(host.data.machine_name, host.data.modules)
+sync_and_apply(local_dir=source, remote_dir=host.data.chezmoi_source_dir, data=data)
 
 only_module = getattr(host.data, "only_module", None)
-active_modules = [only_module] if only_module else host.data.modules
-
-linked = {name: LINKS[name].link() for name in active_modules if name in LINKS}
-paths = [path for res in linked.values() for path in res.files]
-data = {name: res.data for name, res in linked.items() if res.data}
-
-if paths:
-    chezmoi_sync_and_apply(
-        local_dir=REPO_ROOT,
-        remote_dir=f"{host.data.dotfiles_repo_dir}/home",
-        data=data,
-        paths=paths,
-    )
-
-for name in active_modules:
-    MODULES[name]()
+for name in [only_module] if only_module else host.data.modules:
+    if name in MODULES:  # a dotfiles-only module has nothing to run
+        MODULES[name]()

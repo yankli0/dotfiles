@@ -1,0 +1,16 @@
+{{- if .extra_ssh_agents -}}
+{{- range .extra_ssh_agents }}
+{{- if eq .name "proton_pass" }}
+export PROTON_PASS_LINUX_KEYRING="{{ .keyring }}"
+{{- end }}
+{{- end }}
+if [[ -z "$SSH_CONNECTION" ]]; then
+  for _sock in{{ range .extra_ssh_agents }} "$HOME/{{ .socket }}"{{ end }}; do
+    if [[ -S "$_sock" ]]; then
+      export SSH_AUTH_SOCK="$_sock"
+      break
+    fi
+  done
+  unset _sock
+fi
+{{- end }}
