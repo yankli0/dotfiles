@@ -4,22 +4,39 @@ import runpy
 import subprocess
 import tempfile
 
-from inventory import servers, workstations
 from core.collect import ROOT, collect_dotfiles
 from core.schema import module_data
+from inventory import servers, workstations
 
+
+def load_group(name: str) -> dict:
+    return runpy.run_path(str(ROOT / f"group_data/{name}.py"))
+
+
+def check_host(values: dict) -> None:
+    name = values["machine_name"]
+    modules = values["modules"]
+
+    data = module_data(modules, values.get)
+    source = collect_dotfiles(name, modules)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(
+            [
+                "chezmoi",
+                "--source", str(source),
+                "--destination", tmp,
+                "--persistent-state", f"{tmp}.state",
+                "--override-data", json.dumps(data),
+                "apply",
+            ],
+            check=True,
+        )
+    print(name, "ok")
+
+
+common = load_group("all")
 for group, hosts in (("workstations", workstations), ("servers", servers)):
-    defaults = runpy.run_path(str(ROOT / "group_data/all.py"))
-    defaults |= runpy.run_path(str(ROOT / f"group_data/{group}.py"))
+    group_defaults = common | load_group(group)
     for _, host in hosts:
-        values = defaults | host
-        data = module_data(values["modules"], values.get)
-        source = collect_dotfiles(values["machine_name"], values["modules"])
-        with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run(
-                ["chezmoi", "--source", str(source), "--destination", tmp,
-                 "--persistent-state", f"{tmp}.state",
-                 "--override-data", json.dumps(data), "apply"],
-                check=True,
-            )
-        print(values["machine_name"], "ok")
+        check_host(group_defaults | host)
