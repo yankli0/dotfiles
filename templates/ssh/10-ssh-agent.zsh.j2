@@ -1,0 +1,9 @@
+if [[ -z "$SSH_CONNECTION" ]]; then
+  for _sock in{% for agent in agents %} "$HOME/{{ agent.socket }}"{% endfor %}; do
+    if [[ -S "$_sock" ]]; then
+      export SSH_AUTH_SOCK="$_sock"
+      break
+    fi
+  done
+  unset _sock
+fi

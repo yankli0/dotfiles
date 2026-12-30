@@ -1,9 +1,18 @@
+import socket
+
+# Whichever host runs pyinfra targets itself as @local; other hosts connect over SSH (Tailscale).
+_LOCAL_HOST = socket.gethostname().split(".")[0]
+
+
+def _target(name: str) -> str:
+    return "@local" if name == _LOCAL_HOST else name
+
+
 workstations = [
     (
-        "@local",
+        _target("brisingamen"),
         {
             "machine_name": "brisingamen",
-            "modules": ["system", "shell", "ssh", "network", "desktop"],
             "desktop": {
                 "cosmic": {"theme": "brisingamen"},
                 "ghostty": {"theme": "Catppuccin Mocha"},
@@ -11,10 +20,9 @@ workstations = [
         },
     ),
     (
-        "gleipnir",
+        _target("gleipnir"),
         {
             "machine_name": "gleipnir",
-            "modules": ["system", "shell", "ssh", "network", "desktop"],
             "desktop": {
                 "cosmic": {"theme": "gleipnir"},
                 "ghostty": {"theme": "Gruvbox Dark"},
@@ -25,10 +33,9 @@ workstations = [
 
 servers = [
     (
-        "geko",
+        _target("geko"),
         {
             "machine_name": "geko",
-            "modules": ["system", "shell", "network", "server"],
         },
     ),
 ]

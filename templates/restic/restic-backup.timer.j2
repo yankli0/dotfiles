@@ -1,0 +1,9 @@
+[Unit]
+Description=Scheduled Restic backup
+
+[Timer]
+OnCalendar={{ host.data.restic_backup.get("schedule", "daily") }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,27 +1,19 @@
-## Module layout & rules
+## Layout & rules
 
 ```
-modules/<name>/
-  schema.py      what settings it expects (required)
-  deploy.py      what it installs and runs (optional)
-  dotfiles/      chezmoi source: config files (optional)
-  assets/        other files that deploy.py uses, e.g. themes/fonts (optional)
-core/            deploy-wide support and pyinfra operations
-  collect.py     local Python: merges picked modules' dotfiles/ into build/<machine>/
-  schema.py      local Python: validates picked modules' Settings via pydantic (STRICT)
-  operations/    pyinfra operations & facts: check the host, then change it (@operation / FactBase / @deploy)
-check.py         validates every host and test-applies dotfiles into a temp home
+inventory.py       pyinfra inventory (`workstations` / `servers`) + per-host data
+group_data/        group defaults (`all.py`, `workstations.py`, `servers.py`)
+deploy.py          main entrypoint: includes `tasks/` based on `host.groups`
+tasks/             runnable pyinfra task files (`system.py`, `shell.py`, `desktop/deploy.py`, `server/deploy.py`, …)
+templates/         config files & `.j2` templates rendered via `files.template()` / `files.put()`
+files/             static asset bundles synced via `files.sync()` / `files.put()` (e.g. `files/cosmic-themes/`)
+operations/        custom pyinfra `@operation`, `FactBase`, `@deploy` helpers + `secrets.py`
 ```
 
-- If code defines custom pyinfra `@operation`, `FactBase`, or reusable `@deploy` helpers, it goes in `core/operations/`; if it prepares data or files locally beforehand, it goes directly in `core/`.
-
-- A module needs a `schema.py` with a `Settings(TypedDict)` class (put `@with_config(STRICT)` on every nested `TypedDict`, and `NotRequired[...]` on optional keys). `deploy.py`, `dotfiles/`, and `assets/` are each optional.
-- Every module with a `deploy.py` must be registered in `MODULES` in `deploy.py`; dotfiles-only modules need no `deploy.py` or registration.
-- A file has one owner; `collect_dotfiles` stops on a clash.
-- Edit files in `modules/`, never in `build/`.
-- A template may use only settings that a picked module declares.
-- List `system` first and `shell` early: later modules may need their tools.
-- Run `just check` after changing schemas, settings, or templates; do not run `just run` without asking.
+- Keep the repo idiomatic pyinfra: read settings directly from `host.data` in `tasks/` and `templates/`, and select tasks via `host.groups` in `deploy.py`.
+- Put reusable `@operation`, `FactBase`, and `@deploy` helpers in `operations/`; keep secret resolution (`secret("<scheme>://<path>")`) in `operations/secrets.py`.
+- Run `just check` (Ruff + ty, including `max-statements = 20` and `max-complexity = 8`) after Python changes.
+- Do not run `just run` without asking.
 
 ## Agent skills
 

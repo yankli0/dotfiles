@@ -1,5 +1,3 @@
-chezmoi_source_dir = "~/.local/share/dotfiles-source"
-
 default_shell = {
     "name": "zsh",
     "plugins": [
@@ -25,20 +23,17 @@ shell_tools = [
     "bat",
     "fzf",
     "zoxide",
-    "git",
     "jq",
     "just",
 ]
 
-# Runtime / linker deps for mise-managed tools & virtualization
+# Core tools, runtime / linker deps for mise-managed tools & virtualization
 system_packages = [
+    "git",
     "libatomic",
     "gcc",
     "qemu-kvm",
 ]
-
-# Extra SSH agents configured on top of the system default (list of provider dicts).
-extra_ssh_agents = []
 
 # Services exposed over Tailscale Serve: {name: {"https_port": ..., "target": ...}}
 tailscale_serve = {

@@ -1,4 +1,0 @@
-{{- range .extra_ssh_agents -}}
-Host {{ get . "host" | default "*" }}
-    IdentityAgent ~/{{ .socket }}
-{{ end -}}
