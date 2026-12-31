@@ -1,0 +1,12 @@
+[Unit]
+Description=Syncthing GUI loopback proxy for Tailscale Serve
+After=syncthing.service
+Requires=syncthing.service
+
+[Service]
+ExecStart=/usr/bin/caddy run --config %h/.config/syncthing-proxy/Caddyfile
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

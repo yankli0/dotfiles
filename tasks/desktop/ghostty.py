@@ -20,6 +20,7 @@ dnf.packages(
 files.template(
     name="Render Ghostty config",
     src="templates/ghostty/config.j2",
+    theme=host.data.desktop["ghostty"]["theme"],
     dest=f"{host.get_fact(Home)}/.config/ghostty/config",
     create_remote_dir=True,
 )

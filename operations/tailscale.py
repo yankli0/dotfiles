@@ -1,51 +1,46 @@
 import json
+from shlex import quote
 
 from pyinfra import host
-from pyinfra.api import FactBase, StringCommand, deploy, operation
+from pyinfra.api import FactBase, deploy, operation
 from pyinfra.operations import dnf, systemd
 
 REPO_URL = "https://pkgs.tailscale.com/stable/fedora/tailscale.repo"
 
 
-def _parse_json(output: list[str]) -> dict:
-    try:
-        return json.loads("\n".join(output) or "{}")
-    except json.JSONDecodeError:
-        return {}
-
-
-class TailscaleServeStatus(FactBase[dict]):
-    default = dict
-
+class Status(FactBase[dict]):
     def requires_command(self) -> str:
         return "tailscale"
 
     def command(self) -> str:
-        return "tailscale serve status --json 2>/dev/null || echo '{}'"
+        return "tailscale status --json"
 
     def process(self, output: list[str]) -> dict:
-        return _parse_json(output)
+        status = json.loads("\n".join(output))
+        if not isinstance(status, dict):
+            raise ValueError("Unexpected Tailscale status")
+        return status
 
 
-class TailscaleBackendState(FactBase[str]):
-    """Running, NeedsLogin, Stopped, … (empty if tailscale is missing)."""
-
-    default = str
-
-    def requires_command(self) -> str:
-        return "tailscale"
-
+class ServeStatus(Status):
     def command(self) -> str:
-        return "tailscale status --json 2>/dev/null || echo '{}'"
+        return "tailscale serve status --json"
 
-    def process(self, output: list[str]) -> str:
-        return _parse_json(output).get("BackendState", "")
+    def process(self, output: list[str]) -> dict:
+        # A successful query may return JSON null before the first route exists.
+        if output == ["null"]:
+            return {}
+        return super().process(output)
 
 
 @deploy("Install Tailscale")
 def install():
     dnf.repo(name="Add the Tailscale repository", src=REPO_URL, _sudo=True)
     dnf.packages(name="Install Tailscale", packages=["tailscale"], _sudo=True)
+
+
+@deploy("Enable Tailscale")
+def enable():
     systemd.service(
         name="Enable and start tailscaled",
         service="tailscaled.service",
@@ -55,33 +50,35 @@ def install():
     )
 
 
+def _matches(status: dict, endpoint: str, port: int, target: str) -> bool:
+    if status.get("AllowFunnel", {}).get(endpoint):
+        raise RuntimeError(f"Refusing to publish {endpoint} through public Funnel")
+    tcp = status.get("TCP", {}).get(str(port))
+    if tcp is None:
+        return False
+    if not tcp.get("HTTPS"):
+        raise RuntimeError(f"Port {port} is already in use by another listener")
+    handlers = status.get("Web", {}).get(endpoint, {}).get("Handlers", {})
+    proxy = handlers.get("/", {}).get("Proxy", "")
+    return proxy.removesuffix("/") == target.removesuffix("/")
+
+
 @operation()
-def serve(https_port: int, target: int | str):
-    """Expose a local port or target over Tailscale Serve."""
-    state = host.get_fact(TailscaleBackendState, _sudo=True)
-    if state != "Running":
-        host.noop(
-            f"tailscale not logged in ({state or 'not installed'}); run `sudo tailscale up` first"
-        )
+def configure(https_port: int, target: int | str):
+    """Own only the root handler for the specified HTTPS endpoint."""
+    status = host.get_fact(Status)
+    if status is None or status["BackendState"] in {"NeedsLogin", "Stopped", "NeedsMachineAuth"}:
+        host.noop("Finish Tailscale setup manually and rerun network")
         return
-
-    status = host.get_fact(TailscaleServeStatus, _sudo=True) or {}
-    if str(https_port) in (status.get("TCP") or {}):
-        host.noop(f"tailscale serve already exposes HTTPS port {https_port}")
+    if status["BackendState"] != "Running":
+        raise RuntimeError("Tailscale is not ready")
+    name = status["Self"]["DNSName"].rstrip(".")
+    endpoint = f"{name}:{https_port}"
+    desired = f"http://127.0.0.1:{target}" if isinstance(target, int) else target
+    current = host.get_fact(ServeStatus)
+    if current is None:
+        raise RuntimeError("Cannot determine Tailscale Serve status")
+    if _matches(current, endpoint, https_port, desired):
+        host.noop(f"{endpoint} already serves the desired target")
         return
-
-    yield StringCommand(
-        "timeout", "15", "tailscale", "serve", "--bg", f"--https={https_port}", str(target)
-    )
-
-
-@deploy("Configure Tailscale Serve")
-def serve_all(services: dict[str, dict]):
-    """Expose every service in `services` ({name: {https_port, target}})."""
-    for service_name, cfg in services.items():
-        serve(
-            name=f"Expose {service_name} via Tailscale Serve",
-            https_port=cfg["https_port"],
-            target=cfg["target"],
-            _sudo=True,
-        )
+    yield f"timeout 15 tailscale serve --bg --https={https_port} {quote(desired)}"

@@ -1,23 +1,14 @@
-default_shell = {
-    "name": "zsh",
-    "plugins": [
-        "zsh-autosuggestions",
-        "zsh-syntax-highlighting",
-    ],
-}
-
-# Interactive terminal apps
-shell_apps = [
+shell_packages = [
+    "zsh",
+    "zsh-autosuggestions",
+    "zsh-syntax-highlighting",
     "neovim",
     "vim",
     "nano",
     "tmux",
     "btop",
     "fastfetch",
-]
-
-# CLI utilities & developer tools
-shell_tools = [
+    # CLI utilities
     "eza",
     "ripgrep",
     "bat",
@@ -37,7 +28,7 @@ system_packages = [
 
 # Services exposed over Tailscale Serve: {name: {"https_port": ..., "target": ...}}
 tailscale_serve = {
-    "syncthing": {"https_port": 8384, "target": 8384},
+    "syncthing": {"https_port": 8384, "target": 18384},
 }
 
 # git setup

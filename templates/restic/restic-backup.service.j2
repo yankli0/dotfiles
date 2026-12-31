@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-Environment=RESTIC_REPOSITORY={{ host.data.restic_backup.repo }}
-Environment=RESTIC_PASSWORD_FILE=%h/.config/restic/password
-ExecStart=/usr/bin/restic backup{% for p in host.data.restic_backup.paths %} "{{ '%h' ~ p[1:] if p == '~' or p.startswith('~/') else p }}"{% endfor %}
-ExecStartPost=/usr/bin/restic forget --prune --keep-daily {{ host.data.restic_backup.get("keep_daily", 7) }} --keep-weekly {{ host.data.restic_backup.get("keep_weekly", 4) }} --keep-monthly {{ host.data.restic_backup.get("keep_monthly", 6) }}
+Environment=RESTIC_REPOSITORY={{ repo }}
+Environment=RESTIC_PASSWORD_FILE=%h/{{ password_file }}
+ExecStart=/usr/bin/restic backup{% for p in paths %} "{{ '%h' ~ p[1:] if p == '~' or p.startswith('~/') else p }}"{% endfor %}
+ExecStartPost=/usr/bin/restic forget --prune --keep-daily {{ keep_daily }} --keep-weekly {{ keep_weekly }} --keep-monthly {{ keep_monthly }}

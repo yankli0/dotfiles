@@ -1,33 +1,19 @@
 from pyinfra import host
-from pyinfra.operations import dnf, systemd
 
-from operations.firewalld import allow_service as firewalld_allow_service
-from operations.syncthing import allow_tailscale_host
-from operations.tailscale import install as install_tailscale
-from operations.tailscale import serve_all
+from operations import firewalld, syncthing, tailscale
 
-install_tailscale()
-serve_all(services=host.data.get("tailscale_serve") or {})
+tailscale.install()
+tailscale.enable()
+syncthing.install()
+firewalld.allow_service(name="Allow Syncthing sync traffic", service="syncthing", _sudo=True)
+syncthing.enable()
+syncthing.configure()
 
-dnf.packages(
-    name="Install Syncthing",
-    packages=["syncthing"],
-    _sudo=True,
-)
-
-firewalld_allow_service(
-    name="Allow Syncthing in firewalld",
-    service="syncthing",
-    _sudo=True,
-)
-
-systemd.service(
-    name="Enable and start Syncthing",
-    service="syncthing.service",
-    running=True,
-    enabled=True,
-    daemon_reload=True,
-    user_mode=True,
-)
-
-allow_tailscale_host(name="Allow Syncthing GUI access via Tailscale hostname")
+for name, service in host.data.tailscale_serve.items():
+    tailscale.configure(
+        name=f"Expose {name} via Tailscale Serve",
+        https_port=service["https_port"],
+        target=service["target"],
+        _sudo=True,
+        _if=syncthing.proxy_ready if name == "syncthing" else None,
+    )

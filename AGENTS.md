@@ -1,19 +1,32 @@
-## Layout & rules
+# Provisioning conventions
 
-```
-inventory.py       pyinfra inventory (`workstations` / `servers`) + per-host data
-group_data/        group defaults (`all.py`, `workstations.py`, `servers.py`)
-deploy.py          main entrypoint: includes `tasks/` based on `host.groups`
-tasks/             runnable pyinfra task files (`system.py`, `shell.py`, `desktop/deploy.py`, `server/deploy.py`, …)
-templates/         config files & `.j2` templates rendered via `files.template()` / `files.put()`
-files/             static asset bundles synced via `files.sync()` / `files.put()` (e.g. `files/cosmic-themes/`)
-operations/        custom pyinfra `@operation`, `FactBase`, `@deploy` helpers + `secrets.py`
-```
+- `deploy.py` selects and orders tasks by host group. Keep nested task entrypoints
+  independently runnable via the Justfile, including their prerequisites.
+- `tasks/` reads host data and composes native pyinfra operations and tool-specific
+  operations. Prefer module imports such as `from operations import mise`.
+- `operations/` takes explicit typed arguments. Facts inspect state, `@operation`
+  implements idempotent changes, `@deploy` composes operations and ordinary Python
+  handles computation or control-host work. Propagate inspection failures.
+- Use `install`, `configure`, `enable`, `initialize` and `get` for corresponding public
+  actions. Use specific names for distinct actions. Avoid forwarding wrappers.
+- `group_data/` holds shared declarations. `inventory.py` defines hosts and individual
+  overrides. Preserve cohesive objects such as `desktop.cosmic`, `desktop.ghostty`
+  and `restic_backup`. Keep tool constants with their implementations.
+- `files/` holds static assets, `templates/` holds dynamic Jinja configuration with
+  explicit inputs, and `scripts/` bootstraps machines.
 
-- Keep the repo idiomatic pyinfra: read settings directly from `host.data` in `tasks/` and `templates/`, and select tasks via `host.groups` in `deploy.py`.
-- Put reusable `@operation`, `FactBase`, and `@deploy` helpers in `operations/`; keep secret resolution (`secret("<scheme>://<path>")`) in `operations/secrets.py`.
-- Run `just check` (Ruff + ty, including `max-statements = 20` and `max-complexity = 8`) after Python changes.
-- Do not run `just run` without asking.
+## Ownership and checks
+
+Install packages additively. Manage only declared files, routes and services.
+Preserve persistent data and rotated OAuth credentials. Resolve secrets on demand
+with `secrets.get(ref)` via the Bitwarden Secrets Manager SDK. Never log credentials
+or expose file diffs. Keep initialization explicit and interactive login manual.
+Never include backup initialization in an aggregate task.
+
+Run `just check` after Python changes (Ruff and ty, max complexity 8, max statements 20).
+Use `just --dry-run` to inspect recipe expansion offline. Both `just dry` and
+`just run` contact real machines. Do not provision machines or access live backups
+without explicit authorization. Facts and dry runs must leave target state unchanged.
 
 ## Agent skills
 

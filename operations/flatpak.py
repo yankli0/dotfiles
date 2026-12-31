@@ -1,7 +1,7 @@
 from pyinfra import host
 from pyinfra.api import FactBase, QuoteString, StringCommand, deploy, operation
 from pyinfra.facts.flatpak import FlatpakPackages
-from pyinfra.operations import flatpak
+from pyinfra.operations import dnf, flatpak
 
 FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
@@ -22,7 +22,7 @@ class FlatpakUserRemotes(FactBase[set[str]]):
 @operation()
 def add_remote(remote: str = "flathub", url: str = FLATHUB_URL):
     """Ensure a user Flatpak remote is configured."""
-    remotes = host.get_fact(FlatpakUserRemotes) or set()
+    remotes = host.get_fact(FlatpakUserRemotes)
     if remote in remotes:
         host.noop(f"flatpak remote {remote} already exists")
         return
@@ -35,7 +35,7 @@ def add_remote(remote: str = "flathub", url: str = FLATHUB_URL):
 @operation()
 def install_ref(app_id: str, ref: str):
     """Install a user Flatpak app from a .flatpakref URL if missing."""
-    installed = host.get_fact(FlatpakPackages, user=True) or {}
+    installed = host.get_fact(FlatpakPackages, user=True)
     if app_id in installed:
         host.noop(f"flatpak app {app_id} is already installed")
         return
@@ -44,23 +44,12 @@ def install_ref(app_id: str, ref: str):
 
 
 @deploy("Install Flatpak applications")
-def install_apps(apps: list[str | dict[str, str]]):
-    """Install user Flatpak apps from Flathub (plain IDs) or .flatpakref dicts."""
-    flathub_ids = [app for app in apps if isinstance(app, str)]
-    ref_apps = [app for app in apps if isinstance(app, dict)]
-
-    if flathub_ids:
+def install(apps: list[str], refs: dict[str, str]):
+    dnf.packages(name="Install Flatpak", packages=["flatpak"], _sudo=True)
+    if apps:
         add_remote(name="Ensure Flathub user remote")
         flatpak.packages(
-            name="Install Flathub applications",
-            packages=flathub_ids,
-            remote="flathub",
-            user=True,
+            name="Install Flathub applications", packages=apps, remote="flathub", user=True
         )
-
-    for app in ref_apps:
-        install_ref(
-            name=f"Install {app['id']} from flatpakref",
-            app_id=app["id"],
-            ref=app["ref"],
-        )
+    for app_id, url in refs.items():
+        install_ref(name=f"Install {app_id}", app_id=app_id, ref=url)

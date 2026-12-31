@@ -1,34 +1,36 @@
+from shlex import quote
+
 from pyinfra import host
-from pyinfra.api import FactBase, QuoteString, StringCommand, operation
+from pyinfra.api import FactBase, operation
 
 
 class FirewalldServices(FactBase[set[str] | None]):
     def requires_command(self) -> str:
         return "firewall-cmd"
 
-    def command(self) -> str:
+    def command(self, permanent: bool) -> str:
+        options = "--permanent" if permanent else ""
         return (
-            "firewall-cmd --state 2>/dev/null"
-            " && firewall-cmd --permanent --list-services 2>/dev/null || true"
+            "if firewall-cmd --state; then "
+            f"firewall-cmd {options} --list-services; "
+            'else code=$?; test "$code" = 252; fi'
         )
 
     def process(self, output: list[str]) -> set[str] | None:
-        if not output or output[0].strip() != "running":
+        if output[0] == "not running":
             return None
+        if output[0] != "running":
+            raise ValueError("Unexpected firewalld status")
         return set(" ".join(output[1:]).split())
 
 
 @operation()
 def allow_service(service: str):
-    """Allow a permanent firewalld service if firewalld is running."""
-    services = host.get_fact(FirewalldServices)
-    if services is None:
-        host.noop("firewalld is not running")
-        return
-
-    if service in services:
-        host.noop(f"firewalld service {service} is already allowed")
-        return
-
-    yield StringCommand("firewall-cmd", "--permanent", QuoteString(f"--add-service={service}"))
-    yield StringCommand("firewall-cmd", "--reload")
+    for permanent in (True, False):
+        services = host.get_fact(FirewalldServices, permanent=permanent)
+        if services is None:
+            host.noop("firewalld is inactive")
+            return
+        if service not in services:
+            options = "--permanent" if permanent else ""
+            yield f"firewall-cmd {options} --add-service={quote(service)}"

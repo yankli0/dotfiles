@@ -1,0 +1,17 @@
+{
+	admin off
+	auto_https off
+}
+
+http://:18384 {
+	bind 127.0.0.1
+	@tailnet expression `{http.request.host}.matches("^[a-zA-Z0-9-]+[.][a-zA-Z0-9-]+[.]ts[.]net$")`
+	handle @tailnet {
+		reverse_proxy 127.0.0.1:8384 {
+			header_up Host 127.0.0.1:8384
+		}
+	}
+	handle {
+		respond 403
+	}
+}

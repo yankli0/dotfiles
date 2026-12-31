@@ -1,12 +1,5 @@
 from pyinfra import host
-from pyinfra.operations import dnf
 
-from operations.flatpak import install_apps as flatpak_install_apps
+from operations import flatpak
 
-dnf.packages(
-    name="Install Flatpak package manager",
-    packages=["flatpak"],
-    _sudo=True,
-)
-
-flatpak_install_apps(apps=host.data.flatpak_apps)
+flatpak.install(apps=host.data.flatpak_apps, refs=host.data.flatpak_refs)

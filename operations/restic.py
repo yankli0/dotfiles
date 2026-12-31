@@ -1,88 +1,124 @@
 import io
 from shlex import quote
 
-from pyinfra import host
-from pyinfra.api import FactBase, QuoteString, StringCommand, deploy, operation
+from pyinfra import host, state
+from pyinfra.api import FactBase, deploy, operation
 from pyinfra.facts.files import File
-from pyinfra.facts.server import Home
-from pyinfra.operations import dnf, files, systemd
+from pyinfra.facts.server import Home, User
+from pyinfra.operations import dnf, files, server, systemd
 
-from operations.secrets import secret
+from operations import secrets
 
-# must match RESTIC_PASSWORD_FILE in templates/restic/restic-backup.service.j2
 PASSWORD_FILE = ".config/restic/password"
-RCLONE_CONF = ".config/rclone/rclone.conf"
+TIMER = "restic-backup.timer"
 
 
-def _restic_env(repo: str, password_file: str) -> str:
-    return f"RESTIC_REPOSITORY={quote(repo)} RESTIC_PASSWORD_FILE={quote(password_file)}"
+class RcloneConfigMissing(FactBase[bool]):
+    def command(self, path: str) -> str:
+        # lstat distinguishes absence from permission errors and broken symlinks.
+        check = """
+import os, stat, sys
+try:
+    mode = os.lstat(sys.argv[1]).st_mode
+except FileNotFoundError:
+    print("missing")
+else:
+    if not stat.S_ISREG(mode):
+        sys.exit("Expected a regular rclone.conf")
+    print("present")
+"""
+        return f"python3 -c {quote(check)} {quote(path)}"
+
+    def process(self, output: list[str]) -> bool:
+        if output not in (["missing"], ["present"]):
+            raise ValueError("Unexpected rclone config status")
+        return output == ["missing"]
 
 
-def _put_secret(name: str, ref: str, dest: str, *, seed_only: bool = False) -> None:
-    if seed_only and host.get_fact(File, dest):
+def _credential(ref: str, dest: str, *, seed: bool = False):
+    def missing():
+        return host.get_fact(RcloneConfigMissing, path=dest)
+
+    if seed and not missing():
         return
     files.put(
-        name=name,
-        src=io.StringIO(f"{secret(ref)}\n"),
+        name=f"Install protected {dest}",
+        src=io.StringIO(secrets.get(ref) + "\n"),
         dest=dest,
         mode="600",
+        _if=missing if seed else None,
         create_remote_dir=True,
     )
 
 
-class ResticRepoInitialized(FactBase[bool]):
-    default = bool
+@deploy("Prepare Restic and credentials")
+def install(password: str, rclone_config: str | None):
+    # pyinfra's file diffs include both desired and previous contents.
+    if state.config.DIFF:
+        raise RuntimeError("Disable --diff for deployments containing backup credentials")
+    packages = ["restic", "rclone"] if rclone_config else ["restic"]
+    dnf.packages(name="Install backup packages", packages=packages, _sudo=True)
+    home = host.get_fact(Home)
+    _credential(password, f"{home}/{PASSWORD_FILE}")
+    if rclone_config:
+        path = f"{home}/.config/rclone/rclone.conf"
+        _credential(rclone_config, path, seed=True)
 
-    def requires_command(self, **_) -> str:
-        return "restic"
 
-    def command(self, repo: str, password_file: str) -> str:
-        env = _restic_env(repo, password_file)
-        return f"{env} restic cat config >/dev/null 2>&1 && echo true || echo false"
+@deploy("Configure Restic user units")
+def configure(
+    repo: str, paths: list[str], schedule: str, keep_daily: int, keep_weekly: int, keep_monthly: int
+):
+    units = f"{host.get_fact(Home)}/.config/systemd/user"
+    service = files.template(
+        name="Configure backup service",
+        src="templates/restic/restic-backup.service.j2",
+        dest=f"{units}/restic-backup.service",
+        create_remote_dir=True,
+        repo=repo,
+        paths=paths,
+        password_file=PASSWORD_FILE,
+        keep_daily=keep_daily,
+        keep_weekly=keep_weekly,
+        keep_monthly=keep_monthly,
+    )
+    timer = files.template(
+        name="Configure backup timer",
+        src=f"templates/restic/{TIMER}.j2",
+        dest=f"{units}/{TIMER}",
+        create_remote_dir=True,
+        schedule=schedule,
+    )
+    systemd.daemon_reload(
+        name="Reload changed user units",
+        user_mode=True,
+        _if=lambda: service.did_change() or timer.did_change(),
+    )
+    systemd.service(
+        name="Apply changed schedule",
+        service=TIMER,
+        user_mode=True,
+        command="try-restart",
+        _if=timer.did_change,
+    )
 
-    def process(self, output: list[str]) -> bool:
-        return bool(output and output[0].strip() == "true")
+
+@deploy("Enable scheduled backups")
+def enable():
+    user = host.get_fact(User)
+    server.shell(
+        name=f"Enable systemd lingering for {user}",
+        commands=f"loginctl enable-linger {quote(user)}",
+        _sudo=True,
+        _if=lambda: not host.get_fact(File, f"/var/lib/systemd/linger/{user}"),
+    )
+    systemd.service(
+        name="Enable backup timer", service=TIMER, user_mode=True, running=True, enabled=True
+    )
 
 
 @operation()
-def init_repo(repo: str, password_file: str):
-    """Initialize the Restic repository if it does not already exist."""
-    if host.get_fact(ResticRepoInitialized, repo=repo, password_file=password_file):
-        host.noop(f"restic repository {repo} is already initialized")
-        return
-
-    env = _restic_env(repo, password_file)
-    yield StringCommand(
-        "sh", "-c", QuoteString(f"{env} restic cat config >/dev/null 2>&1 || {env} restic init")
-    )
-
-
-@deploy("Configure Restic backup")
-def configure_backup(repo: str, password: str, rclone_config: str | None = None):
-    """Install backup tools, upload secrets, initialize the repo, and enable the timer."""
-    packages = ["restic", "rclone"] if rclone_config else ["restic"]
-    dnf.packages(name="Install backup packages", packages=packages, _sudo=True)
-
-    home = host.get_fact(Home)
-    password_file = f"{home}/{PASSWORD_FILE}"
-
-    _put_secret("Upload restic repository password", password, password_file)
-    if rclone_config:
-        # rclone rotates OAuth tokens in place, so only seed the initial file
-        _put_secret(
-            "Upload rclone.conf (initial seed)",
-            rclone_config,
-            f"{home}/{RCLONE_CONF}",
-            seed_only=True,
-        )
-
-    init_repo(name=f"Initialize restic repository ({repo})", repo=repo, password_file=password_file)
-
-    systemd.service(
-        name="Enable and start restic-backup.timer",
-        service="restic-backup.timer",
-        running=True,
-        enabled=True,
-        daemon_reload=True,
-        user_mode=True,
-    )
+def initialize(repo: str):
+    """Only invoked explicitly. Restic itself rejects existing repositories."""
+    password = f"{host.get_fact(Home)}/{PASSWORD_FILE}"
+    yield f"restic --repo {quote(repo)} --password-file {quote(password)} init"

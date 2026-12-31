@@ -1,6 +1,6 @@
 from pyinfra.operations import dnf
 
-from operations.curl import install_script
+from operations import curl
 
 dnf.key(
     name="Import Microsoft package signing key",
@@ -23,7 +23,7 @@ dnf.packages(
     _sudo=True,
 )
 
-install_script(
+curl.install(
     name="Install Zed with the official installer",
     url="https://zed.dev/install.sh",
     creates="~/.local/zed.app/bin/zed",

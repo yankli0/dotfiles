@@ -1,8 +1,4 @@
-"""Control-host secret resolution (`bws://<key-or-uuid>`) via Bitwarden Secrets Manager SDK.
-
-Used during deploys to fetch secrets for any target machine (servers or workstations).
-Unrelated to the workstation SSH agent in `tasks/ssh.py`.
-"""
+"""Resolve Bitwarden Secrets Manager references on the control host."""
 
 import os
 from functools import cache
@@ -10,62 +6,60 @@ from uuid import UUID
 
 from bitwarden_sdk import BitwardenClient
 
-_client: BitwardenClient | None = None
-_ids_by_key: dict[str, str] | None = None
 
-
-def _get_client() -> BitwardenClient:
-    global _client
-    if _client is not None:
-        return _client
-
+@cache
+def _client() -> BitwardenClient:
     token = os.environ.get("BWS_ACCESS_TOKEN")
     if not token:
-        raise RuntimeError("Bitwarden auth not configured: set BWS_ACCESS_TOKEN")
-
+        raise RuntimeError("Set BWS_ACCESS_TOKEN for secret lookup")
     client = BitwardenClient()
-    res = client.auth().login_access_token(token)
-    if not res.success:
-        raise RuntimeError(f"Bitwarden login failed: {res.error_message or 'unknown error'}")
-
-    _client = client
+    try:
+        login = client.auth().login_access_token(token)
+    except Exception:
+        raise RuntimeError("Bitwarden login failed") from None
+    if not login.success:
+        raise RuntimeError("Bitwarden login failed")
     return client
 
 
-def _resolve_id(client: BitwardenClient, ref: str) -> str:
+@cache
+def _keys() -> dict[str, list[str]]:
+    org = os.environ.get("BWS_ORGANIZATION_ID")
+    if not org:
+        raise RuntimeError("Set BWS_ORGANIZATION_ID for lookup by key")
+    client = _client()
     try:
-        UUID(ref)
-        return ref
+        result = client.secrets().list(org)
+    except Exception:
+        raise RuntimeError("Bitwarden listing failed") from None
+    if not result.success or result.data is None:
+        raise RuntimeError("Bitwarden listing failed")
+    keys: dict[str, list[str]] = {}
+    for item in result.data.data:
+        keys.setdefault(item.key, []).append(str(item.id))
+    return keys
+
+
+def _resolve(ref: str) -> str:
+    try:
+        return str(UUID(ref))
     except ValueError:
-        pass
-
-    global _ids_by_key
-    if _ids_by_key is None:
-        org_id = os.environ.get("BWS_ORGANIZATION_ID")
-        if not org_id:
-            raise RuntimeError(
-                f"Cannot look up Bitwarden secret {ref!r} by key: set BWS_ORGANIZATION_ID "
-                "or reference the secret by UUID"
-            )
-        listing = client.secrets().list(org_id)
-        if not listing.success or not listing.data:
-            raise RuntimeError(f"Bitwarden list failed: {listing.error_message or 'unknown error'}")
-        _ids_by_key = {item.key: str(item.id) for item in listing.data.data}
-
-    if ref not in _ids_by_key:
-        raise RuntimeError(f"Bitwarden secret key {ref!r} not found")
-    return _ids_by_key[ref]
+        matches = _keys().get(ref, [])
+    if not matches:
+        raise RuntimeError("Bitwarden key not found")
+    if len(matches) > 1:
+        raise RuntimeError("Ambiguous Bitwarden key, use its UUID")
+    return matches[0]
 
 
 @cache
-def secret(ref: str) -> str:
-    """Resolve a `bws://<key-or-uuid>` secret reference (cached for the run)."""
-    scheme, _, path = ref.partition("://")
-    if scheme != "bws" or not path:
-        raise RuntimeError(f"unsupported secret reference {ref!r} (expected bws://<key-or-uuid>)")
-
-    client = _get_client()
-    res = client.secrets().get(_resolve_id(client, path))
-    if not res.success or not res.data:
-        raise RuntimeError(f"cannot read {ref}: {res.error_message or 'failed'}")
-    return res.data.value
+def get(ref: str) -> str:
+    secret_id = _resolve(ref)
+    client = _client()
+    try:
+        result = client.secrets().get(secret_id)
+    except Exception:
+        raise RuntimeError("Bitwarden secret retrieval failed") from None
+    if not result.success or result.data is None:
+        raise RuntimeError("Bitwarden secret retrieval failed")
+    return result.data.value

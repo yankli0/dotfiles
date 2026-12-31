@@ -1,3 +1,5 @@
+from shlex import quote
+
 from pyinfra import host
 from pyinfra.api import QuoteString, StringCommand, operation
 from pyinfra.facts.files import File
@@ -5,31 +7,15 @@ from pyinfra.facts.server import Home, Which
 
 
 @operation()
-def install_script(
-    url: str,
-    creates: str,
-    binary: str | None = None,
-    shell: str = "sh",
-    args: str = "",
-    env: str = "",
-):
-    """Run a curl-piped installer if the binary and target file are missing."""
-    if binary and host.get_fact(Which, binary):
+def install(url: str, creates: str, binary: str):
+    """Run an official shell installer once, after a successful download."""
+    home = host.get_fact(Home)
+    if not home:
+        raise RuntimeError("Cannot determine install directory")
+    path = creates.replace("~/", f"{home}/", 1)
+    if host.get_fact(Which, binary) or host.get_fact(File, path):
         host.noop(f"{binary} is already installed")
         return
 
-    home = host.get_fact(Home) or ""
-    creates_path = creates.replace("~", home, 1) if creates.startswith("~") else creates
-    if host.get_fact(File, creates_path):
-        host.noop(f"{creates} already exists")
-        return
-
-    runner = f"{env} {shell}".strip()
-    if args:
-        runner += f" -s -- {args}"
-
-    if creates.startswith("~/.local/bin/"):
-        yield StringCommand("mkdir", "-p", '"$HOME/.local/bin"')
-
-    pipeline = StringCommand("curl", "-fsSL", QuoteString(url), "|", runner)
-    yield StringCommand("bash", "-o", "pipefail", "-c", QuoteString(pipeline))
+    script = f'installer=$(curl -fsSL -- {quote(url)}) && printf "%s\\n" "$installer" | sh'
+    yield StringCommand("sh", "-c", QuoteString(script))

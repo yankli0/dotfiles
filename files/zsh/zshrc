@@ -30,15 +30,14 @@ for _f in ~/.config/zsh/conf.d/*.zsh(N); do
   source "$_f"
 done
 unset _f
-{%- if host.data.default_shell.plugins %}
 
 # plugins
-{% for plugin in host.data.default_shell.plugins %}
-if [[ -r /usr/share/{{ plugin }}/{{ plugin }}.zsh ]]; then
-  source /usr/share/{{ plugin }}/{{ plugin }}.zsh
-fi
-{%- endfor %}
-{%- endif %}
+for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+  if [[ -r /usr/share/$plugin/$plugin.zsh ]]; then
+    source /usr/share/$plugin/$plugin.zsh
+  fi
+done
+unset plugin
 
 # aliases
 

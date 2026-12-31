@@ -2,7 +2,7 @@
 Description=Scheduled Restic backup
 
 [Timer]
-OnCalendar={{ host.data.restic_backup.get("schedule", "daily") }}
+OnCalendar={{ schedule }}
 Persistent=true
 
 [Install]

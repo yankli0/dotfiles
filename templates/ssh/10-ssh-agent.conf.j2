@@ -1,4 +1,0 @@
-{%- for agent in agents -%}
-Host {{ agent.get("host") or "*" }}
-    IdentityAgent ~/{{ agent.socket }}
-{% endfor -%}
