@@ -123,6 +123,11 @@ existing remote connection. No automatic cleanup or application removal runs.
 
 ## Development
 
+Tasks call pyinfra operations directly for packages, files and services.
+For Flatpak, `from operations import flatpak` provides pyinfra's native
+`flatpak.packages(..., user=True)` alongside the local user-scoped
+`flatpak.remote()` and `flatpak.ref()` operations.
+
 See [AGENTS.md](AGENTS.md) for layer boundaries and naming. Run `just check` for
 Ruff lint, ty and formatting verification. Use `just --dry-run run @local desktop`
 to inspect recipe expansion without connecting to a machine.

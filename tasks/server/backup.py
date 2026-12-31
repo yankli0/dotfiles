@@ -1,9 +1,18 @@
+from shlex import quote
+
 from pyinfra import host
+from pyinfra.facts.files import File
+from pyinfra.facts.server import User
+from pyinfra.operations import server, systemd
 
 from operations import restic
 
 backup = host.data.restic_backup
-restic.install(password=backup["password"], rclone_config=backup.get("rclone_config"))
+restic.prerequisites(
+    password=backup["password"],
+    rclone_config=backup.get("rclone_config"),
+)
+
 restic.backup(
     repo=backup["repo"],
     paths=backup["paths"],
@@ -12,4 +21,14 @@ restic.backup(
     keep_weekly=backup["keep_weekly"],
     keep_monthly=backup["keep_monthly"],
 )
-restic.timer()
+
+user = host.get_fact(User)
+server.shell(
+    name=f"Enable systemd lingering for {user}",
+    commands=f"loginctl enable-linger {quote(user)}",
+    _sudo=True,
+    _if=lambda: not host.get_fact(File, f"/var/lib/systemd/linger/{user}"),
+)
+systemd.service(
+    name="Enable backup timer", service=restic.TIMER, user_mode=True, running=True, enabled=True
+)

@@ -6,8 +6,6 @@ from pyinfra.api import FactBase, deploy
 from pyinfra.facts.server import Home
 from pyinfra.operations import files, server
 
-from operations import curl
-
 MISE = 'PATH="$HOME/.local/bin:$PATH" mise'
 
 
@@ -20,20 +18,6 @@ class MissingTools(FactBase[bool]):
         if not isinstance(tools, dict):
             raise ValueError("Unexpected mise tool listing")
         return bool(tools)
-
-
-@deploy("Install mise")
-def install():
-    bin_dir = f"{host.get_fact(Home)}/.local/bin"
-    path = f"{bin_dir}/mise"
-    files.directory(name="Ensure local bin directory", path=bin_dir)
-    curl.install(
-        name="Install mise",
-        url="https://mise.run",
-        creates=path,
-        binary="mise",
-        _env={"MISE_INSTALL_PATH": path},
-    )
 
 
 @deploy("Configure mise")

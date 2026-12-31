@@ -4,7 +4,7 @@ from time import sleep
 from pyinfra import host, state
 from pyinfra.api import FactBase, deploy, operation
 from pyinfra.facts.server import Home
-from pyinfra.operations import dnf, files, systemd
+from pyinfra.operations import files, systemd
 
 PROXY = "syncthing-proxy.service"
 
@@ -53,24 +53,9 @@ class ProxyStatus(FactBase[str]):
         )
 
 
-@deploy("Install Syncthing and its loopback proxy")
-def install():
-    dnf.packages(name="Install Syncthing and Caddy", packages=["syncthing", "caddy"], _sudo=True)
-
-
-@deploy("Enable Syncthing")
-def service():
-    systemd.service(
-        name="Start Syncthing",
-        service="syncthing.service",
-        running=True,
-        enabled=True,
-        user_mode=True,
-    )
-
-
 @operation()
-def _secure_gui():
+def gui():
+    """Bind the GUI to loopback and enforce Syncthing host checks."""
     settings = host.get_fact(GuiSettings)
     # A newly started user service may still be generating its first config.
     if state.is_executing:
@@ -111,9 +96,8 @@ def proxy_ready() -> bool:
     return True
 
 
-@deploy("Configure Syncthing GUI")
-def gui():
-    _secure_gui(name="Enforce loopback and GUI host validation")
+@deploy("Syncthing proxy")
+def proxy():
     home = host.get_fact(Home)
     config = files.put(
         name="Configure loopback Caddy",

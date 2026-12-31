@@ -1,7 +1,9 @@
+"""Extend native Flatpak packages with user remotes and .flatpakref installs."""
+
 from pyinfra import host
-from pyinfra.api import FactBase, QuoteString, StringCommand, deploy, operation
+from pyinfra.api import FactBase, QuoteString, StringCommand, operation
 from pyinfra.facts.flatpak import FlatpakPackages
-from pyinfra.operations import dnf, flatpak
+from pyinfra.operations.flatpak import packages as packages
 
 FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
@@ -41,15 +43,3 @@ def ref(app_id: str, ref: str):
         return
 
     yield StringCommand("flatpak", "install", "--user", "--noninteractive", QuoteString(ref))
-
-
-@deploy("Install Flatpak applications")
-def packages(apps: list[str], refs: dict[str, str]):
-    dnf.packages(name="Install Flatpak", packages=["flatpak"], _sudo=True)
-    if apps:
-        remote(name="Ensure Flathub user remote")
-        flatpak.packages(
-            name="Install Flathub applications", packages=apps, remote="flathub", user=True
-        )
-    for app_id, url in refs.items():
-        ref(name=f"Install {app_id}", app_id=app_id, ref=url)

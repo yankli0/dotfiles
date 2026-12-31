@@ -1,7 +1,8 @@
 from pyinfra import host
-from pyinfra.operations import dnf, git, server
+from pyinfra.facts.server import Home
+from pyinfra.operations import dnf, files, git, server
 
-from operations import mise
+from operations import curl, mise
 
 server.hostname(
     name=f"Set machine hostname to {host.data.machine_name}",
@@ -18,5 +19,13 @@ dnf.packages(
 for key, value in host.data.git_config.items():
     git.config(name=f"Set Git {key}", key=key, value=value)
 
-mise.install()
+bin_dir = f"{host.get_fact(Home)}/.local/bin"
+files.directory(name="Create the user executable directory", path=bin_dir)
+curl.install(
+    name="Install mise in the user executable directory",
+    url="https://mise.run",
+    creates=f"{bin_dir}/mise",
+    binary="mise",
+    _env={"MISE_INSTALL_PATH": f"{bin_dir}/mise"},
+)
 mise.tools()

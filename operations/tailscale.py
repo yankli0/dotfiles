@@ -2,8 +2,7 @@ import json
 from shlex import quote
 
 from pyinfra import host
-from pyinfra.api import FactBase, deploy, operation
-from pyinfra.operations import dnf, systemd
+from pyinfra.api import FactBase, operation
 
 REPO_URL = "https://pkgs.tailscale.com/stable/fedora/tailscale.repo"
 
@@ -31,23 +30,6 @@ class ServeStatus(Status):
         if output == ["null"]:
             return {}
         return super().process(output)
-
-
-@deploy("Install Tailscale")
-def install():
-    dnf.repo(name="Add the Tailscale repository", src=REPO_URL, _sudo=True)
-    dnf.packages(name="Install Tailscale", packages=["tailscale"], _sudo=True)
-
-
-@deploy("Enable Tailscale")
-def service():
-    systemd.service(
-        name="Enable and start tailscaled",
-        service="tailscaled.service",
-        running=True,
-        enabled=True,
-        _sudo=True,
-    )
 
 
 def _matches(status: dict, endpoint: str, port: int, target: str) -> bool:

@@ -3,9 +3,8 @@ from shlex import quote
 
 from pyinfra import host, state
 from pyinfra.api import FactBase, deploy, operation
-from pyinfra.facts.files import File
-from pyinfra.facts.server import Home, User
-from pyinfra.operations import dnf, files, server, systemd
+from pyinfra.facts.server import Home
+from pyinfra.operations import dnf, files, systemd
 
 from operations import secrets
 
@@ -51,8 +50,8 @@ def _credential(ref: str, dest: str, *, seed: bool = False):
     )
 
 
-@deploy("Prepare Restic and credentials")
-def install(password: str, rclone_config: str | None):
+@deploy("Restic prerequisites")
+def prerequisites(password: str, rclone_config: str | None = None):
     # pyinfra's file diffs include both desired and previous contents.
     if state.config.DIFF:
         raise RuntimeError("Disable --diff for deployments containing backup credentials")
@@ -100,20 +99,6 @@ def backup(
         user_mode=True,
         command="try-restart",
         _if=timer.did_change,
-    )
-
-
-@deploy("Enable scheduled backups")
-def timer():
-    user = host.get_fact(User)
-    server.shell(
-        name=f"Enable systemd lingering for {user}",
-        commands=f"loginctl enable-linger {quote(user)}",
-        _sudo=True,
-        _if=lambda: not host.get_fact(File, f"/var/lib/systemd/linger/{user}"),
-    )
-    systemd.service(
-        name="Enable backup timer", service=TIMER, user_mode=True, running=True, enabled=True
     )
 
 

@@ -16,7 +16,4 @@ flatpak.remote(
 )
 
 if theme := (host.data.desktop.get("cosmic") or {}).get("theme"):
-    cosmic.theme(
-        theme=theme,
-        bundle_dir=f"files/cosmic-themes/{theme}",
-    )
+    cosmic.theme(theme=theme)

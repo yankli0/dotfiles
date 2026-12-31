@@ -10,8 +10,13 @@
 - Follow pyinfra's module naming. Use lowercase resource functions such as
   `cosmic.theme()`, `tailscale.serve()` and `flatpak.packages()`. Use singular names
   for one resource and plural names for collections. Reserve PascalCase for facts
-  such as `tailscale.ServeStatus`. Keep explicit actions such as `mise.install()`,
-  `restic.initialize()` and `secrets.get()`. Avoid forwarding wrappers.
+  such as `tailscale.ServeStatus`. Keep explicit actions such as `curl.install()`,
+  `restic.initialize()` and `secrets.get()`. Give each operation a descriptive `name=`
+  at the call site. Call native operations directly for package and service state.
+  Reserve `@deploy` for cohesive groups of steps. Avoid forwarding wrappers.
+- Import `flatpak` from `operations` for native `packages()` alongside user
+  `remote()` and `ref()`. Re-export native functions unchanged when extending a
+  tool locally. Never patch the installed pyinfra module.
 - `group_data/` holds shared declarations. `inventory.py` defines hosts and individual
   overrides. Preserve cohesive objects such as `desktop.cosmic`, `desktop.ghostty`
   and `restic_backup`. Keep tool constants with their implementations.
