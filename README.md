@@ -124,9 +124,11 @@ existing remote connection. No automatic cleanup or application removal runs.
 ## Development
 
 Tasks call pyinfra operations directly for packages, files and services.
-For Flatpak, `from operations import flatpak` provides pyinfra's native
-`flatpak.packages(..., user=True)` alongside the local user-scoped
-`flatpak.remote()` and `flatpak.ref()` operations.
+For Flatpak, use `from operations import flatpak`. The local `flatpak.packages()`
+extends pyinfra's package operation with `refs=`, a mapping of application IDs
+to .flatpakref URLs. Put each ID in either `flatpak_apps` or `flatpak_refs`.
+The desktop task sets `user=True` for both sources. Only ordinary IDs use Flathub.
+The standalone `flatpak.remote()` and `flatpak.ref()` calls remain available.
 
 See [AGENTS.md](AGENTS.md) for layer boundaries and naming. Run `just check` for
 Ruff lint, ty and formatting verification. Use `just --dry-run run @local desktop`

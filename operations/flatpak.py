@@ -3,7 +3,7 @@
 from pyinfra import host
 from pyinfra.api import FactBase, QuoteString, StringCommand, operation
 from pyinfra.facts.flatpak import FlatpakPackages
-from pyinfra.operations.flatpak import packages as packages
+from pyinfra.operations import flatpak as native
 
 FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
@@ -35,11 +35,39 @@ def remote(remote: str = "flathub", url: str = FLATHUB_URL):
 
 
 @operation()
-def ref(app_id: str, ref: str):
-    """Install a user Flatpak app from a .flatpakref URL if missing."""
-    installed = host.get_fact(FlatpakPackages, user=True)
+def ref(app_id: str, ref: str, *, user: bool = True):
+    """Install a Flatpak app from a .flatpakref URL if missing."""
+    installed = host.get_fact(FlatpakPackages, user=user)
     if app_id in installed:
         host.noop(f"flatpak app {app_id} is already installed")
         return
 
-    yield StringCommand("flatpak", "install", "--user", "--noninteractive", QuoteString(ref))
+    scope = "--user" if user else "--system"
+    yield StringCommand("flatpak", "install", scope, "--noninteractive", QuoteString(ref))
+
+
+@operation()
+def packages(
+    packages: str | list[str] | None = None,
+    remote: str | None = None,
+    present: bool = True,
+    user: bool = False,
+    *,
+    refs: dict[str, str] | None = None,
+):
+    """Manage native Flatpak IDs and optional app ID to .flatpakref URL mappings.
+
+    The remote applies only to ordinary IDs. Both sources share the installation
+    scope. Removal uses installed IDs and never downloads reference files.
+    """
+    if refs:
+        ids = [packages] if isinstance(packages, str) else packages or []
+        if refs.keys() & set(ids):
+            raise ValueError("Specify each Flatpak ID in either packages or refs")
+        if not present:
+            packages = [*ids, *refs]
+
+    yield from native.packages._inner(packages=packages, remote=remote, present=present, user=user)
+    if present and refs:
+        for app_id, url in refs.items():
+            yield from ref._inner(app_id=app_id, ref=url, user=user)

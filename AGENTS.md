@@ -14,9 +14,9 @@
   `restic.initialize()` and `secrets.get()`. Give each operation a descriptive `name=`
   at the call site. Call native operations directly for package and service state.
   Reserve `@deploy` for cohesive groups of steps. Avoid forwarding wrappers.
-- Import `flatpak` from `operations` for native `packages()` alongside user
-  `remote()` and `ref()`. Re-export native functions unchanged when extending a
-  tool locally. Never patch the installed pyinfra module.
+- Import `flatpak` from `operations`. Its `packages()` delegates standard package
+  handling to pyinfra and accepts `refs=` for .flatpakref URLs keyed by app ID.
+  Keep desktop installations user-scoped and additive. Never patch pyinfra itself.
 - `group_data/` holds shared declarations. `inventory.py` defines hosts and individual
   overrides. Preserve cohesive objects such as `desktop.cosmic`, `desktop.ghostty`
   and `restic_backup`. Keep tool constants with their implementations.
