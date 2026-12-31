@@ -66,7 +66,7 @@ def install(password: str, rclone_config: str | None):
 
 
 @deploy("Configure Restic user units")
-def configure(
+def backup(
     repo: str, paths: list[str], schedule: str, keep_daily: int, keep_weekly: int, keep_monthly: int
 ):
     units = f"{host.get_fact(Home)}/.config/systemd/user"
@@ -104,7 +104,7 @@ def configure(
 
 
 @deploy("Enable scheduled backups")
-def enable():
+def timer():
     user = host.get_fact(User)
     server.shell(
         name=f"Enable systemd lingering for {user}",

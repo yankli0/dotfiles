@@ -9,14 +9,14 @@ dnf.packages(
     _sudo=True,
 )
 
-flatpak.add_remote(
+flatpak.remote(
     name="Ensure COSMIC Flatpak user remote",
     remote="cosmic",
     url="https://apt.pop-os.org/cosmic/cosmic.flatpakrepo",
 )
 
 if theme := (host.data.desktop.get("cosmic") or {}).get("theme"):
-    cosmic.configure(
+    cosmic.theme(
         theme=theme,
         bundle_dir=f"files/cosmic-themes/{theme}",
     )

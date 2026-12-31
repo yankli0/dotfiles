@@ -19,4 +19,4 @@ for key, value in host.data.git_config.items():
     git.config(name=f"Set Git {key}", key=key, value=value)
 
 mise.install()
-mise.configure()
+mise.tools()

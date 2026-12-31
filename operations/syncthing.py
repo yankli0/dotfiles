@@ -59,7 +59,7 @@ def install():
 
 
 @deploy("Enable Syncthing")
-def enable():
+def service():
     systemd.service(
         name="Start Syncthing",
         service="syncthing.service",
@@ -112,7 +112,7 @@ def proxy_ready() -> bool:
 
 
 @deploy("Configure Syncthing GUI")
-def configure():
+def gui():
     _secure_gui(name="Enforce loopback and GUI host validation")
     home = host.get_fact(Home)
     config = files.put(

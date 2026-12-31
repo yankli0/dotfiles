@@ -20,7 +20,7 @@ class FlatpakUserRemotes(FactBase[set[str]]):
 
 
 @operation()
-def add_remote(remote: str = "flathub", url: str = FLATHUB_URL):
+def remote(remote: str = "flathub", url: str = FLATHUB_URL):
     """Ensure a user Flatpak remote is configured."""
     remotes = host.get_fact(FlatpakUserRemotes)
     if remote in remotes:
@@ -33,7 +33,7 @@ def add_remote(remote: str = "flathub", url: str = FLATHUB_URL):
 
 
 @operation()
-def install_ref(app_id: str, ref: str):
+def ref(app_id: str, ref: str):
     """Install a user Flatpak app from a .flatpakref URL if missing."""
     installed = host.get_fact(FlatpakPackages, user=True)
     if app_id in installed:
@@ -44,12 +44,12 @@ def install_ref(app_id: str, ref: str):
 
 
 @deploy("Install Flatpak applications")
-def install(apps: list[str], refs: dict[str, str]):
+def packages(apps: list[str], refs: dict[str, str]):
     dnf.packages(name="Install Flatpak", packages=["flatpak"], _sudo=True)
     if apps:
-        add_remote(name="Ensure Flathub user remote")
+        remote(name="Ensure Flathub user remote")
         flatpak.packages(
             name="Install Flathub applications", packages=apps, remote="flathub", user=True
         )
     for app_id, url in refs.items():
-        install_ref(name=f"Install {app_id}", app_id=app_id, ref=url)
+        ref(name=f"Install {app_id}", app_id=app_id, ref=url)

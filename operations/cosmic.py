@@ -8,7 +8,7 @@ from pyinfra.operations import files, server
 
 
 @deploy("Install COSMIC theme bundle")
-def configure(theme: str, bundle_dir: Path | str):
+def theme(theme: str, bundle_dir: Path | str):
     """Install or update a COSMIC theme bundle using built-in pyinfra file operations."""
     bundle = Path(bundle_dir)
     home = host.get_fact(Home)

@@ -40,7 +40,7 @@ def install():
 
 
 @deploy("Enable Tailscale")
-def enable():
+def service():
     systemd.service(
         name="Enable and start tailscaled",
         service="tailscaled.service",
@@ -64,7 +64,7 @@ def _matches(status: dict, endpoint: str, port: int, target: str) -> bool:
 
 
 @operation()
-def configure(https_port: int, target: int | str):
+def serve(https_port: int, target: int | str):
     """Own only the root handler for the specified HTTPS endpoint."""
     status = host.get_fact(Status)
     if status is None or status["BackendState"] in {"NeedsLogin", "Stopped", "NeedsMachineAuth"}:

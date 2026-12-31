@@ -3,14 +3,14 @@ from pyinfra import host
 from operations import firewalld, syncthing, tailscale
 
 tailscale.install()
-tailscale.enable()
+tailscale.service()
 syncthing.install()
-firewalld.allow_service(name="Allow Syncthing sync traffic", service="syncthing", _sudo=True)
-syncthing.enable()
-syncthing.configure()
+firewalld.service(name="Allow Syncthing sync traffic", service="syncthing", _sudo=True)
+syncthing.service()
+syncthing.gui()
 
 for name, service in host.data.tailscale_serve.items():
-    tailscale.configure(
+    tailscale.serve(
         name=f"Expose {name} via Tailscale Serve",
         https_port=service["https_port"],
         target=service["target"],

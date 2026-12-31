@@ -37,7 +37,7 @@ def install():
 
 
 @deploy("Configure mise")
-def configure():
+def tools():
     path = f"{host.get_fact(Home)}/.config/mise/config.toml"
     config = files.put(
         name="Upload mise config", src="files/mise/config.toml", dest=path, create_remote_dir=True

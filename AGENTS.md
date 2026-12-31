@@ -7,8 +7,11 @@
 - `operations/` takes explicit typed arguments. Facts inspect state, `@operation`
   implements idempotent changes, `@deploy` composes operations and ordinary Python
   handles computation or control-host work. Propagate inspection failures.
-- Use `install`, `configure`, `enable`, `initialize` and `get` for corresponding public
-  actions. Use specific names for distinct actions. Avoid forwarding wrappers.
+- Follow pyinfra's module naming. Use lowercase resource functions such as
+  `cosmic.theme()`, `tailscale.serve()` and `flatpak.packages()`. Use singular names
+  for one resource and plural names for collections. Reserve PascalCase for facts
+  such as `tailscale.ServeStatus`. Keep explicit actions such as `mise.install()`,
+  `restic.initialize()` and `secrets.get()`. Avoid forwarding wrappers.
 - `group_data/` holds shared declarations. `inventory.py` defines hosts and individual
   overrides. Preserve cohesive objects such as `desktop.cosmic`, `desktop.ghostty`
   and `restic_backup`. Keep tool constants with their implementations.

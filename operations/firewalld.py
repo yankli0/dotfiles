@@ -25,7 +25,7 @@ class FirewalldServices(FactBase[set[str] | None]):
 
 
 @operation()
-def allow_service(service: str):
+def service(service: str):
     for permanent in (True, False):
         services = host.get_fact(FirewalldServices, permanent=permanent)
         if services is None:
