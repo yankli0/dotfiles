@@ -1,5 +1,6 @@
 from pyinfra import host
-from pyinfra.operations import dnf, systemd
+from pyinfra.facts.server import Home
+from pyinfra.operations import dnf, files, systemd
 
 from operations import firewalld, syncthing, tailscale
 
@@ -26,13 +27,36 @@ systemd.service(
     user_mode=True,
 )
 syncthing.gui(name="Restrict the Syncthing GUI to loopback and enforce host checks")
-syncthing.proxy()
+
+home = host.get_fact(Home)
+config = files.template(
+    name="Configure loopback Caddy",
+    src="templates/syncthing/Caddyfile.j2",
+    proxy_port=syncthing.PROXY_PORT,
+    dest=f"{home}/.config/syncthing-proxy/Caddyfile",
+    create_remote_dir=True,
+)
+unit = files.put(
+    name="Install Syncthing proxy unit",
+    src=f"files/syncthing/{syncthing.PROXY}",
+    dest=f"{home}/.config/systemd/user/{syncthing.PROXY}",
+    create_remote_dir=True,
+)
+systemd.daemon_reload(name="Reload proxy unit", user_mode=True, _if=unit.did_change)
+systemd.service(
+    name="Restart changed proxy",
+    service=syncthing.PROXY,
+    user_mode=True,
+    restarted=True,
+    _if=lambda: (unit.did_change() or config.did_change()) and syncthing.authenticated(),
+)
+syncthing.proxy_service(name="Run the GUI proxy only with authentication")
 
 for name, service in host.data.tailscale_serve.items():
     tailscale.serve(
         name=f"Publish {name} on Tailscale HTTPS port {service['https_port']}",
         https_port=service["https_port"],
-        target=service["target"],
+        target=syncthing.PROXY_PORT if name == "syncthing" else service["target"],
         _sudo=True,
         _if=syncthing.proxy_ready if name == "syncthing" else None,
     )

@@ -7,7 +7,7 @@ Other hosts use SSH. Set up connectivity, accounts and interactive logins yourse
 ## Setup
 
 On the control host, inspect [the bootstrap script](scripts/host.sh) before running it.
-It installs uv, just and Tailscale, clones or updates this checkout and runs `uv sync`.
+It installs Git, uv, just and Tailscale, clones or updates this checkout and runs `uv sync`.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yankli0/dotfiles/main/scripts/host.sh | bash
@@ -50,6 +50,8 @@ tasks. Each nested task can run directly. Desktop tasks expect workstation data.
 The editors task installs VS Code and Zed, Ghostty uses its own theme setting,
 and both COSMIC and apps ensure Flatpak is available. The shell task installs Zsh
 and its plugins. Run system for mise-managed tools, then start a new login session.
+Mise trusts its global configuration by default. If the file is ignored, review
+`mise config ls --json` and your ignore settings before retrying.
 
 Packages and Flatpaks are additive. Removing a list entry leaves existing software
 installed. Managed files, including `~/.zshrc`, are replaced on drift. Put personal
@@ -75,8 +77,10 @@ Skipping publication does not remove previously configured routes.
 
 The GUI stays on loopback with host validation enabled. A dedicated user service
 runs Caddy on 127.0.0.1:18384 and rewrites the upstream Host header. Serve handles
-HTTPS. The deployment checks for credentials and anonymous request rejection
-before publishing. Keep GUI authentication enabled. Before removing it, withdraw
+HTTPS. Before publishing, provisioning checks credentials and anonymous access.
+Caddy probes Syncthing's protected `/meta.js` without credentials on each request.
+If GUI authentication is removed, new requests receive HTTP 503. The route itself
+remains configured. Keep GUI authentication enabled. Before removing it, withdraw
 the route and disable the proxy. The firewall rule permits Syncthing sync traffic.
 Discovery, relaying and peer selection remain under your control.
 
@@ -95,8 +99,10 @@ arguments and source control. Backup tasks reject `--diff` to prevent secret dis
   repository. Check `systemctl --user list-timers restic-backup.timer` on the node.
 - **New repository only** — confirm the configured remote and destination are empty
   and intended for a new repository. Run `just run geko server/backup-init` once,
-  then the routine backup task. Initialization prepares credentials and runs
-  `restic init` explicitly. It is excluded from all aggregate tasks.
+  then the routine backup task. Initialization prepares credentials and skips
+  accessible existing repositories. It runs `restic init` only when Restic reports
+  exit code 10 (missing repository). Other errors stop the task.
+  Neither routine provisioning nor a dry run probes the repository.
 - **Access failure** — verify the password, remote path, OAuth authorization and
   connectivity. Preserve the existing rclone file, which may contain newer tokens.
   Never run initialization to troubleshoot access. Review

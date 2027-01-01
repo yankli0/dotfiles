@@ -26,9 +26,9 @@ system_packages = [
     "qemu-kvm",
 ]
 
-# Services exposed over Tailscale Serve: {name: {"https_port": ..., "target": ...}}
+# Syncthing always targets the authenticated loopback proxy. Other routes supply target.
 tailscale_serve = {
-    "syncthing": {"https_port": 8384, "target": 18384},
+    "syncthing": {"https_port": 8384},
 }
 
 # git setup

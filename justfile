@@ -11,8 +11,7 @@ run host="all" task="" *args:
     {{pyinfra}} "{{ if task == "" { "deploy.py" } else if path_exists("tasks/" + task + "/deploy.py") == "true" { "tasks/" + task + "/deploy.py" } else { "tasks/" + task + ".py" } }}" --use-sudo-password {{ if host != "all" { "--limit " + host } else { "" } }} {{args}}
 
 # Preview deploy (e.g. just dry, just dry @local, just dry geko, just dry @local desktop)
-dry host="all" task="" *args:
-    {{pyinfra}} "{{ if task == "" { "deploy.py" } else if path_exists("tasks/" + task + "/deploy.py") == "true" { "tasks/" + task + "/deploy.py" } else { "tasks/" + task + ".py" } }}" --use-sudo-password --dry {{ if host != "all" { "--limit " + host } else { "" } }} {{args}}
+dry host="all" task="" *args: (run host task "--dry" args)
 
 # Show resolved inventory and host data
 inventory:

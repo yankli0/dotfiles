@@ -102,8 +102,30 @@ def backup(
     )
 
 
+class RepositoryExists(FactBase[bool]):
+    def command(self, repo: str, password_file: str) -> str:
+        # Only Restic's documented "repository does not exist" code permits init.
+        return (
+            f"if restic --no-cache --repo {quote(repo)} --password-file {quote(password_file)} "
+            "cat config >/dev/null; then echo present; "
+            'else code=$?; if [ "$code" = 10 ]; then echo missing; else exit "$code"; fi; fi'
+        )
+
+    def process(self, output: list[str]) -> bool:
+        if output not in (["present"], ["missing"]):
+            raise ValueError("Unexpected Restic repository status")
+        return output == ["present"]
+
+
 @operation()
 def initialize(repo: str):
-    """Only invoked explicitly. Restic itself rejects existing repositories."""
+    """Probe only during explicit execution, after installing tools and credentials."""
     password = f"{host.get_fact(Home)}/{PASSWORD_FILE}"
+    if state.is_executing:
+        exists = host.get_fact(RepositoryExists, repo=repo, password_file=password)
+        if exists is None:
+            raise RuntimeError("Unable to determine Restic repository state")
+        if exists:
+            host.noop("Restic repository already exists")
+            return
     yield f"restic --repo {quote(repo)} --password-file {quote(password)} init"

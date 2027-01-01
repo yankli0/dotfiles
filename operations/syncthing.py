@@ -2,10 +2,10 @@ from shlex import quote
 from time import sleep
 
 from pyinfra import host, state
-from pyinfra.api import FactBase, deploy, operation
-from pyinfra.facts.server import Home
-from pyinfra.operations import files, systemd
+from pyinfra.api import FactBase, operation
+from pyinfra.operations import systemd
 
+PROXY_PORT = 18384
 PROXY = "syncthing-proxy.service"
 
 
@@ -49,7 +49,7 @@ class ProxyStatus(FactBase[str]):
         return (
             "curl -sS --noproxy '*' --retry 4 --retry-connrefused --max-time 5 "
             "-H 'Host: check.tailnet.ts.net:8384' -o /dev/null -w '%{http_code}' "
-            "http://127.0.0.1:18384/rest/system/status"
+            f"http://127.0.0.1:{PROXY_PORT}/meta.js"
         )
 
 
@@ -76,47 +76,21 @@ def gui():
         yield "syncthing cli config gui insecure-skip-host-check set false"
 
 
-def _authenticated() -> bool:
+def authenticated() -> bool:
     settings = host.get_fact(GuiSettings)
     return settings == ("127.0.0.1:8384", False, True)
 
 
 @operation()
-def _proxy_service():
-    ready = _authenticated()
+def proxy_service():
+    ready = authenticated()
     yield from systemd.service._inner(service=PROXY, user_mode=True, running=ready, enabled=ready)
 
 
 def proxy_ready() -> bool:
-    if not _authenticated():
+    if not authenticated():
         host.noop("Set Syncthing GUI credentials locally and rerun network")
         return False
     if host.get_fact(ProxyStatus) not in {"401", "403"}:
         raise RuntimeError("Syncthing proxy did not reject anonymous access")
     return True
-
-
-@deploy("Syncthing proxy")
-def proxy():
-    home = host.get_fact(Home)
-    config = files.put(
-        name="Configure loopback Caddy",
-        src="files/syncthing/Caddyfile",
-        dest=f"{home}/.config/syncthing-proxy/Caddyfile",
-        create_remote_dir=True,
-    )
-    unit = files.put(
-        name="Install Syncthing proxy unit",
-        src=f"files/syncthing/{PROXY}",
-        dest=f"{home}/.config/systemd/user/{PROXY}",
-        create_remote_dir=True,
-    )
-    systemd.daemon_reload(name="Reload proxy unit", user_mode=True, _if=unit.did_change)
-    systemd.service(
-        name="Restart changed proxy",
-        service=PROXY,
-        user_mode=True,
-        restarted=True,
-        _if=lambda: (unit.did_change() or config.did_change()) and _authenticated(),
-    )
-    _proxy_service(name="Run the GUI proxy only with authentication")

@@ -37,13 +37,17 @@ def remote(remote: str = "flathub", url: str = FLATHUB_URL):
 @operation()
 def ref(app_id: str, ref: str, *, user: bool = True):
     """Install a Flatpak app from a .flatpakref URL if missing."""
-    installed = host.get_fact(FlatpakPackages, user=user)
-    if app_id in installed:
-        host.noop(f"flatpak app {app_id} is already installed")
-        return
+    yield from _install_refs({app_id: ref}, user)
 
+
+def _install_refs(refs: dict[str, str], user: bool):
+    installed = set(host.get_fact(FlatpakPackages, user=user))
     scope = "--user" if user else "--system"
-    yield StringCommand("flatpak", "install", scope, "--noninteractive", QuoteString(ref))
+    for app_id, url in refs.items():
+        if app_id in installed:
+            host.noop(f"flatpak app {app_id} is already installed")
+            continue
+        yield StringCommand("flatpak", "install", scope, "--noninteractive", QuoteString(url))
 
 
 @operation()
@@ -69,5 +73,4 @@ def packages(
 
     yield from native.packages._inner(packages=packages, remote=remote, present=present, user=user)
     if present and refs:
-        for app_id, url in refs.items():
-            yield from ref._inner(app_id=app_id, ref=url, user=user)
+        yield from _install_refs(refs, user)
