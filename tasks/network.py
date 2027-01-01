@@ -4,12 +4,15 @@ from pyinfra.operations import dnf, files, systemd
 
 from operations import firewalld, syncthing, tailscale
 
+# Network packages
 dnf.repo(name="Add the Tailscale repository", src=tailscale.REPO_URL, _sudo=True)
 dnf.packages(
     name="Install Tailscale, Syncthing and Caddy",
     packages=["tailscale", "syncthing", "caddy"],
     _sudo=True,
 )
+
+# Tailscale daemon
 systemd.service(
     name="Enable and start the Tailscale daemon",
     service="tailscaled.service",
@@ -18,6 +21,7 @@ systemd.service(
     _sudo=True,
 )
 
+# Syncthing and its local GUI
 firewalld.service(name="Allow Syncthing sync traffic", service="syncthing", _sudo=True)
 systemd.service(
     name="Enable and start Syncthing for the current user",
@@ -28,6 +32,7 @@ systemd.service(
 )
 syncthing.gui(name="Restrict the Syncthing GUI to loopback and enforce host checks")
 
+# Caddy loopback proxy
 home = host.get_fact(Home)
 config = files.template(
     name="Configure loopback Caddy",
@@ -52,6 +57,7 @@ systemd.service(
 )
 syncthing.proxy_service(name="Run the GUI proxy only with authentication")
 
+# Tailscale Serve routes
 for name, service in host.data.tailscale_serve.items():
     tailscale.serve(
         name=f"Publish {name} on Tailscale HTTPS port {service['https_port']}",

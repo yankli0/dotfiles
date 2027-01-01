@@ -4,6 +4,7 @@ from pyinfra.operations import dnf, files, server
 
 home = host.get_fact(Home)
 
+# Shell packages and login shell
 dnf.packages(
     name="Install shell packages",
     packages=host.data.shell_packages,
@@ -17,6 +18,7 @@ server.user(
     _sudo=True,
 )
 
+# User dotfiles
 for src, dest in [
     ("files/zsh/zshrc", f"{home}/.zshrc"),
     ("files/fastfetch/config.jsonc", f"{home}/.config/fastfetch/config.jsonc"),

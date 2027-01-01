@@ -4,6 +4,7 @@ from pyinfra.operations import dnf, files, git, server
 
 from operations import curl, mise
 
+# Hostname and base packages
 server.hostname(
     name=f"Set machine hostname to {host.data.machine_name}",
     hostname=host.data.machine_name,
@@ -16,9 +17,11 @@ dnf.packages(
     _sudo=True,
 )
 
+# Git defaults
 for key, value in host.data.git_config.items():
     git.config(name=f"Set Git {key}", key=key, value=value)
 
+# mise installation
 home = host.get_fact(Home)
 bin_dir = f"{home}/.local/bin"
 files.directory(name="Create the user executable directory", path=bin_dir)
@@ -29,6 +32,8 @@ curl.install(
     binary="mise",
     _env={"MISE_INSTALL_PATH": f"{bin_dir}/mise"},
 )
+
+# mise configuration and tools
 mise_config = f"{home}/.config/mise/config.toml"
 files.put(
     name="Install mise configuration",

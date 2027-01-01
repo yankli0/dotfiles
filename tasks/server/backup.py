@@ -7,12 +7,14 @@ from pyinfra.operations import server, systemd
 
 from operations import restic
 
+# Backup tools and credentials
 backup = host.data.restic_backup
 restic.prerequisites(
     password=backup["password"],
     rclone_config=backup.get("rclone_config"),
 )
 
+# Backup paths, retention and schedule
 restic.backup(
     repo=backup["repo"],
     paths=backup["paths"],
@@ -22,6 +24,7 @@ restic.backup(
     keep_monthly=backup["keep_monthly"],
 )
 
+# Keep scheduled backups running after logout
 user = host.get_fact(User)
 server.shell(
     name=f"Enable systemd lingering for {user}",

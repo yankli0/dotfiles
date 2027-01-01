@@ -3,6 +3,7 @@ from pyinfra.operations import dnf
 
 from operations import cosmic, flatpak
 
+# COSMIC Flatpak remote
 dnf.packages(
     name="Install Flatpak package manager",
     packages=["flatpak"],
@@ -15,5 +16,6 @@ flatpak.remote(
     url="https://apt.pop-os.org/cosmic/cosmic.flatpakrepo",
 )
 
+# Optional theme bundle
 if theme := (host.data.desktop.get("cosmic") or {}).get("theme"):
     cosmic.theme(theme=theme)

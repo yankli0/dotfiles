@@ -2,6 +2,7 @@ from pyinfra.operations import dnf
 
 from operations import curl
 
+# Visual Studio Code
 dnf.key(
     name="Import Microsoft package signing key",
     src="https://packages.microsoft.com/keys/microsoft.asc",
@@ -23,6 +24,7 @@ dnf.packages(
     _sudo=True,
 )
 
+# Zed
 curl.install(
     name="Install Zed with the official installer",
     url="https://zed.dev/install.sh",
