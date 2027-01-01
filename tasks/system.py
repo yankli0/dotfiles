@@ -19,7 +19,8 @@ dnf.packages(
 for key, value in host.data.git_config.items():
     git.config(name=f"Set Git {key}", key=key, value=value)
 
-bin_dir = f"{host.get_fact(Home)}/.local/bin"
+home = host.get_fact(Home)
+bin_dir = f"{home}/.local/bin"
 files.directory(name="Create the user executable directory", path=bin_dir)
 curl.install(
     name="Install mise in the user executable directory",
@@ -28,4 +29,11 @@ curl.install(
     binary="mise",
     _env={"MISE_INSTALL_PATH": f"{bin_dir}/mise"},
 )
-mise.tools()
+mise_config = f"{home}/.config/mise/config.toml"
+files.put(
+    name="Install mise configuration",
+    src="files/mise/config.toml",
+    dest=mise_config,
+    create_remote_dir=True,
+)
+mise.tools(name="Install missing mise tools", config=mise_config)

@@ -1,9 +1,10 @@
-import io
+from io import StringIO
 from shlex import quote
+from textwrap import dedent
 
 from pyinfra import host, state
-from pyinfra.api import FactBase, deploy, operation
-from pyinfra.facts.server import Home
+from pyinfra.api import deploy, operation
+from pyinfra.facts.server import Command, Home
 from pyinfra.operations import dnf, files, systemd
 
 from operations import secrets
@@ -12,41 +13,37 @@ PASSWORD_FILE = ".config/restic/password"
 TIMER = "restic-backup.timer"
 
 
-class RcloneConfigMissing(FactBase[bool]):
-    def command(self, path: str) -> str:
-        # lstat distinguishes absence from permission errors and broken symlinks.
-        check = """
-import os, stat, sys
-try:
-    mode = os.lstat(sys.argv[1]).st_mode
-except FileNotFoundError:
-    print("missing")
-else:
-    if not stat.S_ISREG(mode):
-        sys.exit("Expected a regular rclone.conf")
-    print("present")
-"""
-        return f"python3 -c {quote(check)} {quote(path)}"
+def _rclone_config_missing(path: str) -> bool:
+    # Only a missing file permits seeding. Permission errors and links must fail.
+    check = dedent("""\
+        import os
+        import stat
+        import sys
 
-    def process(self, output: list[str]) -> bool:
-        if output not in (["missing"], ["present"]):
-            raise ValueError("Unexpected rclone config status")
-        return output == ["missing"]
+        try:
+            mode = os.lstat(sys.argv[1]).st_mode
+        except FileNotFoundError:
+            print("missing")
+        else:
+            if not stat.S_ISREG(mode):
+                sys.exit("Expected a regular rclone.conf")
+            print("present")
+    """)
+    result = host.get_fact(Command, command=f"python3 -c {quote(check)} {quote(path)}")
+    if result not in {"missing", "present"}:
+        raise RuntimeError("Unexpected rclone config status")
+    return result == "missing"
 
 
-def _credential(ref: str, dest: str, *, seed: bool = False):
-    def missing():
-        return host.get_fact(RcloneConfigMissing, path=dest)
-
-    if seed and not missing():
+@operation()
+def _seed_rclone(path: str, ref: str):
+    """Leave OAuth tokens under rclone's control after the initial upload."""
+    if not _rclone_config_missing(path):
+        host.noop("Keeping existing rclone credentials")
         return
-    files.put(
-        name=f"Install protected {dest}",
-        src=io.StringIO(secrets.get(ref) + "\n"),
-        dest=dest,
-        mode="600",
-        _if=missing if seed else None,
-        create_remote_dir=True,
+
+    yield from files.put._inner(
+        src=StringIO(secrets.get(ref) + "\n"), dest=path, mode="600", create_remote_dir=True
     )
 
 
@@ -55,18 +52,35 @@ def prerequisites(password: str, rclone_config: str | None = None):
     # pyinfra's file diffs include both desired and previous contents.
     if state.config.DIFF:
         raise RuntimeError("Disable --diff for deployments containing backup credentials")
+
     packages = ["restic", "rclone"] if rclone_config else ["restic"]
     dnf.packages(name="Install backup packages", packages=packages, _sudo=True)
+
     home = host.get_fact(Home)
-    _credential(password, f"{home}/{PASSWORD_FILE}")
+    files.put(
+        name="Install repository password",
+        src=StringIO(secrets.get(password) + "\n"),
+        dest=f"{home}/{PASSWORD_FILE}",
+        mode="600",
+        create_remote_dir=True,
+    )
     if rclone_config:
-        path = f"{home}/.config/rclone/rclone.conf"
-        _credential(rclone_config, path, seed=True)
+        _seed_rclone(
+            name="Seed missing rclone credentials",
+            path=f"{home}/.config/rclone/rclone.conf",
+            ref=rclone_config,
+        )
 
 
 @deploy("Configure Restic user units")
 def backup(
-    repo: str, paths: list[str], schedule: str, keep_daily: int, keep_weekly: int, keep_monthly: int
+    *,
+    repo: str,
+    paths: list[str],
+    schedule: str,
+    keep_daily: int,
+    keep_weekly: int,
+    keep_monthly: int,
 ):
     units = f"{host.get_fact(Home)}/.config/systemd/user"
     service = files.template(
@@ -102,30 +116,22 @@ def backup(
     )
 
 
-class RepositoryExists(FactBase[bool]):
-    def command(self, repo: str, password_file: str) -> str:
-        # Only Restic's documented "repository does not exist" code permits init.
-        return (
-            f"if restic --no-cache --repo {quote(repo)} --password-file {quote(password_file)} "
-            "cat config >/dev/null; then echo present; "
-            'else code=$?; if [ "$code" = 10 ]; then echo missing; else exit "$code"; fi; fi'
-        )
-
-    def process(self, output: list[str]) -> bool:
-        if output not in (["present"], ["missing"]):
-            raise ValueError("Unexpected Restic repository status")
-        return output == ["present"]
+def _repository_exists(command: str) -> bool:
+    probe = f'{command} --no-cache cat config >/dev/null && echo 0 || echo "$?"'
+    code = host.get_fact(Command, command=probe)
+    if code == "0":
+        return True
+    if code == "10":  # Restic explicitly reports a missing repository.
+        return False
+    raise RuntimeError(f"Restic repository check failed (exit code {code})")
 
 
 @operation()
 def initialize(repo: str):
     """Probe only during explicit execution, after installing tools and credentials."""
     password = f"{host.get_fact(Home)}/{PASSWORD_FILE}"
-    if state.is_executing:
-        exists = host.get_fact(RepositoryExists, repo=repo, password_file=password)
-        if exists is None:
-            raise RuntimeError("Unable to determine Restic repository state")
-        if exists:
-            host.noop("Restic repository already exists")
-            return
-    yield f"restic --repo {quote(repo)} --password-file {quote(password)} init"
+    command = f"restic --repo {quote(repo)} --password-file {quote(password)}"
+    if state.is_executing and _repository_exists(command):
+        host.noop("Restic repository already exists")
+        return
+    yield f"{command} init"

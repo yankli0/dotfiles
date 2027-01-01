@@ -86,6 +86,10 @@ Discovery, relaying and peer selection remain under your control.
 
 ## Backups
 
+The two tasks share tool and credential setup. Keeping initialization separate
+lets you create a repository without starting the timer, and keeps `restic init`
+out of every routine deployment.
+
 Both backup tasks require `restic_backup` in server data. Set `BWS_ACCESS_TOKEN`
 in the controller environment using your normal secure workflow. Also set
 `BWS_ORGANIZATION_ID` for exact key names. A UUID bypasses organization listing

@@ -2,65 +2,57 @@ import json
 from shlex import quote
 
 from pyinfra import host
-from pyinfra.api import FactBase, operation
+from pyinfra.api import operation
+from pyinfra.facts.server import Command, Which
 
 REPO_URL = "https://pkgs.tailscale.com/stable/fedora/tailscale.repo"
 
 
-class Status(FactBase[dict]):
-    def requires_command(self) -> str:
-        return "tailscale"
+def _hostname() -> str | None:
+    if not host.get_fact(Which, "tailscale"):
+        host.noop("Tailscale is not installed yet")
+        return None
 
-    def command(self) -> str:
-        return "tailscale status --json"
-
-    def process(self, output: list[str]) -> dict:
-        status = json.loads("\n".join(output))
-        if not isinstance(status, dict):
-            raise ValueError("Unexpected Tailscale status")
-        return status
-
-
-class ServeStatus(Status):
-    def command(self) -> str:
-        return "tailscale serve status --json"
-
-    def process(self, output: list[str]) -> dict:
-        # A successful query may return JSON null before the first route exists.
-        if output == ["null"]:
-            return {}
-        return super().process(output)
+    status = json.loads(host.get_fact(Command, command="tailscale status --json"))
+    backend = status["BackendState"]
+    if backend in {"NeedsLogin", "Stopped", "NeedsMachineAuth"}:
+        host.noop(f"Tailscale reports {backend}. Finish setup and rerun network")
+        return None
+    if backend != "Running":
+        raise RuntimeError(f"Unexpected Tailscale state: {backend}")
+    return status["Self"]["DNSName"].rstrip(".")
 
 
-def _matches(status: dict, endpoint: str, port: int, target: str) -> bool:
+def _root_proxy(endpoint: str, port: int) -> str:
+    status = json.loads(host.get_fact(Command, command="tailscale serve status --json"))
+    if status is None:  # JSON null means no routes are configured.
+        return ""
     if status.get("AllowFunnel", {}).get(endpoint):
         raise RuntimeError(f"Refusing to publish {endpoint} through public Funnel")
-    tcp = status.get("TCP", {}).get(str(port))
-    if tcp is None:
-        return False
-    if not tcp.get("HTTPS"):
+
+    listener = status.get("TCP", {}).get(str(port))
+    if listener is None:
+        return ""
+    if not listener.get("HTTPS"):
         raise RuntimeError(f"Port {port} is already in use by another listener")
-    handlers = status.get("Web", {}).get(endpoint, {}).get("Handlers", {})
-    proxy = handlers.get("/", {}).get("Proxy", "")
-    return proxy.removesuffix("/") == target.removesuffix("/")
+
+    site = status.get("Web", {}).get(endpoint, {})
+    root = site.get("Handlers", {}).get("/", {})
+    return root.get("Proxy", "")
 
 
 @operation()
 def serve(https_port: int, target: int | str):
-    """Own only the root handler for the specified HTTPS endpoint."""
-    status = host.get_fact(Status)
-    if status is None or status["BackendState"] in {"NeedsLogin", "Stopped", "NeedsMachineAuth"}:
-        host.noop("Finish Tailscale setup manually and rerun network")
+    """Manage only the root handler of the named HTTPS endpoint."""
+    hostname = _hostname()
+    if hostname is None:
         return
-    if status["BackendState"] != "Running":
-        raise RuntimeError("Tailscale is not ready")
-    name = status["Self"]["DNSName"].rstrip(".")
-    endpoint = f"{name}:{https_port}"
-    desired = f"http://127.0.0.1:{target}" if isinstance(target, int) else target
-    current = host.get_fact(ServeStatus)
-    if current is None:
-        raise RuntimeError("Cannot determine Tailscale Serve status")
-    if _matches(current, endpoint, https_port, desired):
+
+    endpoint = f"{hostname}:{https_port}"
+    url = f"http://127.0.0.1:{target}" if isinstance(target, int) else target
+    current = _root_proxy(endpoint, https_port)
+    if current.removesuffix("/") == url.removesuffix("/"):
         host.noop(f"{endpoint} already serves the desired target")
         return
-    yield f"timeout 15 tailscale serve --bg --https={https_port} {quote(desired)}"
+
+    yield f"timeout 15 tailscale serve --bg --https={https_port} {quote(url)}"
