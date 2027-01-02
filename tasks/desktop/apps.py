@@ -1,12 +1,24 @@
 from pyinfra import host
 from pyinfra.operations import dnf
 
-from operations.flatpak import install_apps as flatpak_install_apps
+from lib import flatpak
 
-dnf.packages(
-    name="Install Flatpak package manager",
-    packages=["flatpak"],
-    _sudo=True,
-)
+apps = host.data.flatpak_apps
+refs = host.data.flatpak_refs
+if refs.keys() & set(apps):
+    raise ValueError("Specify each Flatpak ID in either apps or refs")
 
-flatpak_install_apps(apps=host.data.flatpak_apps)
+dnf.packages(name="Install Flatpak", packages=["flatpak"], _sudo=True)
+
+if apps:
+    flatpak.remote(
+        name="Add Flathub for the current user",
+        remote="flathub",
+        url="https://dl.flathub.org/repo/flathub.flatpakrepo",
+    )
+    flatpak.packages(
+        name="Install Flathub applications", packages=apps, remote="flathub", user=True
+    )
+
+if refs:
+    flatpak.references(name="Install direct Flatpak references", refs=refs)

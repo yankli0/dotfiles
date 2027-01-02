@@ -3,36 +3,27 @@ from pyinfra.facts.server import Home, User
 from pyinfra.operations import dnf, files, server
 
 home = host.get_fact(Home)
-shell = host.data.default_shell
 
+# Shell packages and login shell
 dnf.packages(
     name="Install shell packages",
-    packages=[
-        shell["name"],
-        *host.data.shell_apps,
-        *host.data.shell_tools,
-        *shell["plugins"],
-    ],
+    packages=host.data.shell_packages,
     _sudo=True,
 )
 
 server.user(
-    name=f"Set default shell to {shell['name']}",
+    name="Set default shell to zsh",
     user=host.get_fact(User),
-    shell=f"/usr/bin/{shell['name']}",
+    shell="/usr/bin/zsh",
     _sudo=True,
 )
 
-files.template(
-    name="Render ~/.zshrc",
-    src="templates/zsh/zshrc.j2",
-    dest=f"{home}/.zshrc",
-)
-
+# User dotfiles
 for src, dest in [
-    ("templates/fastfetch/config.jsonc", f"{home}/.config/fastfetch/config.jsonc"),
-    ("templates/starship/starship.toml", f"{home}/.config/starship.toml"),
-    ("templates/tmux/tmux.conf", f"{home}/.config/tmux/tmux.conf"),
+    ("files/zsh/zshrc", f"{home}/.zshrc"),
+    ("files/fastfetch/config.jsonc", f"{home}/.config/fastfetch/config.jsonc"),
+    ("files/starship/starship.toml", f"{home}/.config/starship.toml"),
+    ("files/tmux/tmux.conf", f"{home}/.config/tmux/tmux.conf"),
 ]:
     files.put(
         name=f"Upload {src}",

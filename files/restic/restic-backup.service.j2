@@ -1,0 +1,11 @@
+[Unit]
+Description=Restic backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=RESTIC_REPOSITORY={{ repo }}
+Environment=RESTIC_PASSWORD_FILE=%h/{{ password_file }}
+ExecStart=/usr/bin/restic backup{% for p in paths %} "{{ '%h' ~ p[1:] if p == '~' or p.startswith('~/') else p }}"{% endfor %}
+ExecStartPost=/usr/bin/restic forget --prune --keep-daily {{ keep_daily }} --keep-weekly {{ keep_weekly }} --keep-monthly {{ keep_monthly }}

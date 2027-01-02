@@ -49,6 +49,6 @@ keybind = shift+enter=text:\n
 gtk-single-instance = true
 
 # Color theme
-{% if host.data.desktop.ghostty.theme -%}
-theme = {{ host.data.desktop.ghostty.theme | tojson }}
+{% if theme -%}
+theme = {{ theme | tojson }}
 {% endif -%}

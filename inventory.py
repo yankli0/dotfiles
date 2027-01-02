@@ -1,41 +1,48 @@
-import socket
+from os import environ
+from socket import gethostname
 
-# Whichever host runs pyinfra targets itself as @local; other hosts connect over SSH (Tailscale).
-_LOCAL_HOST = socket.gethostname().split(".")[0]
+from pyinfra.api.exceptions import PyinfraError
 
-
-def _target(name: str) -> str:
-    return "@local" if name == _LOCAL_HOST else name
-
-
-workstations = [
+# Machines
+workstations: list[tuple[str, dict]] = [
     (
-        _target("brisingamen"),
+        "brisingamen",
         {
-            "machine_name": "brisingamen",
             "desktop": {
-                "cosmic": {"theme": "brisingamen"},
+                "cosmic": {"theme": "brisingamen", "keyboard": {"caps_lock": "escape"}},
                 "ghostty": {"theme": "Catppuccin Mocha"},
-            },
+            }
         },
     ),
     (
-        _target("gleipnir"),
+        "gleipnir",
         {
-            "machine_name": "gleipnir",
             "desktop": {
-                "cosmic": {"theme": "gleipnir"},
+                "cosmic": {"theme": "gleipnir", "keyboard": {"caps_lock": "escape"}},
                 "ghostty": {"theme": "Gruvbox Dark"},
-            },
+            }
         },
     ),
 ]
+servers = [("geko", {})]
 
-servers = [
-    (
-        _target("geko"),
-        {
-            "machine_name": "geko",
-        },
-    ),
-]
+# Select one machine
+if "target" not in environ:
+    raise PyinfraError("A target is required")
+
+_target = environ["target"]
+_hostname = environ.get("hostname", "")  # noqa: SIM112 - exported by Just
+if _hostname and _target != "@local":
+    raise PyinfraError("--hostname is only valid for @local")
+
+_name = _target
+if _target == "@local":
+    _name = _hostname or gethostname().split(".")[0]
+
+_machines = dict(workstations + servers)
+if _name not in _machines:
+    raise PyinfraError(f"Unknown machine {_name!r}")
+
+_selected = [(_target, {"machine_name": _name, **_machines[_name]})]
+workstations = _selected if _name in dict(workstations) else []
+servers = _selected if _name in dict(servers) else []

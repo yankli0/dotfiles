@@ -6,21 +6,28 @@ GOPATH = "{{env.HOME}}/.config/go"
 _.path = ["{{env.HOME}}/.config/go/bin"]
 
 [tools]
+# Shell and Git
 starship = "latest"
-lazydocker = "latest"
+gh = "latest"
 lazygit = "latest"
-node = "lts"
+
+# Languages and package managers
+bun = "latest"
 go = "latest"
+java = "latest"
+node = "lts"
+pnpm = "latest"
 python = "latest"
 rust = "stable"
-agy = "latest"
 yarn = "latest"
-bun = "latest"
+
+# Infrastructure
 aws-cli = "latest"
+lazydocker = "latest"
 terraform = "latest"
-java = "latest"
-pnpm = "latest"
-gh = "latest"
+
+# Coding agents
+agy = "latest"
 "npm:@mariozechner/pi-coding-agent" = "latest"
 "npm:@anthropic-ai/claude-code" = "latest"
 "npm:opencode-ai" = "latest"

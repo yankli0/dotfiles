@@ -2,6 +2,7 @@ from pyinfra import host
 from pyinfra.facts.server import Home
 from pyinfra.operations import dnf, files
 
+# Ghostty COPR and package
 dnf.repo(
     name="Enable the Ghostty COPR repository",
     src="scottames-ghostty",
@@ -17,9 +18,11 @@ dnf.packages(
     _sudo=True,
 )
 
+# Terminal preferences
 files.template(
     name="Render Ghostty config",
-    src="templates/ghostty/config.j2",
+    src="files/ghostty/config.j2",
+    theme=host.data.desktop["ghostty"]["theme"],
     dest=f"{host.get_fact(Home)}/.config/ghostty/config",
     create_remote_dir=True,
 )

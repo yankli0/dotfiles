@@ -1,25 +1,21 @@
 from pyinfra import host
 from pyinfra.operations import dnf
 
-from operations.cosmic import install_theme_bundle
-from operations.flatpak import add_remote
+from lib import cosmic, flatpak
 
-COSMIC_FLATPAK_URL = "https://apt.pop-os.org/cosmic/cosmic.flatpakrepo"
+# COSMIC Flatpak remote
+dnf.packages(name="Install Flatpak", packages=["flatpak"], _sudo=True)
 
-dnf.packages(
-    name="Install Flatpak package manager",
-    packages=["flatpak"],
-    _sudo=True,
-)
-
-add_remote(
+flatpak.remote(
     name="Ensure COSMIC Flatpak user remote",
     remote="cosmic",
-    url=COSMIC_FLATPAK_URL,
+    url="https://apt.pop-os.org/cosmic/cosmic.flatpakrepo",
 )
 
-if theme := (host.data.desktop.get("cosmic") or {}).get("theme"):
-    install_theme_bundle(
-        theme=theme,
-        bundle_dir=f"files/cosmic-themes/{theme}",
-    )
+# Keyboard and theme
+settings = host.data.desktop["cosmic"]
+
+cosmic.keyboard(name="Configure COSMIC keyboard", **settings["keyboard"])
+
+if theme := settings.get("theme"):
+    cosmic.theme(name=f"Install COSMIC theme {theme}", theme=theme)

@@ -1,0 +1,34 @@
+{
+	admin off
+	auto_https off
+}
+
+http://:18384 {
+	bind 127.0.0.1
+	@tailnet expression `{http.request.host}.matches("^[a-zA-Z0-9-]+[.][a-zA-Z0-9-]+[.]ts[.]net$")`
+	handle @tailnet {
+		# /meta.js is public only when GUI authentication is off. Probe it
+		# without credentials before forwarding the original request.
+		reverse_proxy 127.0.0.1:8384 {
+			method GET
+			rewrite /meta.js?
+			header_up Host 127.0.0.1:8384
+			header_up -Cookie
+			header_up -Authorization
+			header_up -X-API-Key
+
+			@protected status 401 403
+			handle_response @protected {
+				reverse_proxy 127.0.0.1:8384 {
+					header_up Host 127.0.0.1:8384
+				}
+			}
+			handle_response {
+				respond 503
+			}
+		}
+	}
+	handle {
+		respond 421
+	}
+}
