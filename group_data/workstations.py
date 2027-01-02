@@ -1,4 +1,5 @@
 desktop = {
+    "ghostty": {},
     "cosmic": {
         "keyboard": {"caps_lock": "escape"},
     },

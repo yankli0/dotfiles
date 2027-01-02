@@ -10,7 +10,6 @@ git_config = {
     "init.defaultBranch": "main",
     "pull.rebase": "true",
     "fetch.prune": "true",
-    "url.git@github.com:.pushInsteadOf": "https://github.com/",
 }
 
 # Shell
@@ -37,3 +36,5 @@ shell_packages = [
 
 # Network
 syncthing_https_port = 8384
+# Preserve the existing default zone unless a host explicitly overrides it.
+syncthing_zone = None

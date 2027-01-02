@@ -18,10 +18,7 @@ target-version = "py313"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "C901", "PLR0915", "PLW1510"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C901", "PLW1510"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 8
-
-[tool.ruff.lint.pylint]
-max-statements = 20

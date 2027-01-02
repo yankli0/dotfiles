@@ -1,11 +1,8 @@
-from shlex import quote
-
 from pyinfra import host
-from pyinfra.facts.files import File
-from pyinfra.facts.server import Home, User
-from pyinfra.operations import files, server, systemd
+from pyinfra.facts.server import Home
+from pyinfra.operations import files, systemd
 
-from operations import restic
+from lib import restic
 
 TIMER = "restic-backup.timer"
 
@@ -53,15 +50,6 @@ systemd.service(
     user_mode=True,
     restarted=True,
     _if=timer.did_change,
-)
-
-# Keep scheduled backups running after logout
-user = host.get_fact(User)
-server.shell(
-    name=f"Enable systemd lingering for {user}",
-    commands=f"loginctl enable-linger {quote(user)}",
-    _sudo=True,
-    _if=lambda: not host.get_fact(File, f"/var/lib/systemd/linger/{user}"),
 )
 
 systemd.service(

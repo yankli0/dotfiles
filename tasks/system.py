@@ -1,12 +1,5 @@
 from pyinfra import host
-from pyinfra.operations import dnf, git, server
-
-# Hostname and base packages
-server.hostname(
-    name=f"Set machine hostname to {host.data.machine_name}",
-    hostname=host.data.machine_name,
-    _sudo=True,
-)
+from pyinfra.operations import dnf, git
 
 dnf.packages(
     name="Install system packages",

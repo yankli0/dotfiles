@@ -1,13 +1,15 @@
+from shlex import quote
+
 from pyinfra import host
 from pyinfra.facts.server import Home
-from pyinfra.operations import dnf, files
+from pyinfra.operations import dnf, files, server
 
-from operations import curl, mise
+from lib import curl
 
 # Build dependencies
 dnf.packages(
     name="Install mise tool prerequisites",
-    packages=["git", "gcc", "libatomic"],
+    packages=["git", "gcc", "libatomic", "curl"],
     _sudo=True,
 )
 
@@ -36,4 +38,9 @@ files.put(
     create_remote_dir=True,
 )
 
-mise.tools(name="Install missing mise tools", config=mise_config)
+server.shell(
+    name="Install tools from the global mise configuration",
+    commands=f"{quote(binary)} install",
+    _chdir="/",
+    _env={"MISE_GLOBAL_CONFIG_FILE": mise_config, "MISE_YES": "1"},
+)

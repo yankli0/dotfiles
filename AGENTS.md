@@ -11,14 +11,16 @@ desired state and execution order visible when reading a task top to bottom.
 | Shared defaults and application preferences | `group_data/` |
 | Deployment order and group selection | Root `deploy.py` |
 | Package, file and service declarations | `tasks/` |
-| Custom state inspection | `facts/<app>.py` |
-| Changes pyinfra cannot express directly | `operations/<app>.py` |
+| Custom facts, operations and helpers | `lib/<app>.py` |
 | Static files and templates | `files/<app>/` |
-| Bootstrap and offline validation scripts | `scripts/` |
+| Bootstrap and repository updates | `scripts/` |
 
-Keep Just recipes short. Route tasks through the root `deploy.py` and use
-explicit includes for aggregate deployments. Keep development tools available
-on both servers and workstations.
+Keep Just recipes short. Validate the target and task in `inventory.py` before connecting.
+Route tasks through the root `deploy.py` and use explicit includes for aggregate
+deployments. Keep development tools available on both servers and workstations.
+
+Solve actual machine requirements. Pass settings into libraries explicitly.
+Keep `README.md` focused on running deployments.
 
 ## Writing tasks
 
@@ -32,12 +34,12 @@ on both servers and workstations.
   defaults. Read required keys directly. Use empty collections for empty
   selections and let loops skip them.
 - Copy static files with `files.put`. Render only `.j2` templates with explicit inputs.
-- Import `flatpak` from `operations`. Delegate standard packages to pyinfra and
-  pass direct URLs as `refs={app_id: url}`. Keep installs user-scoped.
+- Import `flatpak` from `lib`. Use `flatpak.remote`, `flatpak.packages` and
+  `flatpak.references` for user-scoped installs. Re-export native packages directly.
 
 ## Custom pyinfra code
 
-- Follow upstream pyinfra conventions. Import modules with `from operations import mise`.
+- Follow upstream pyinfra conventions. Import modules with `from lib import tailscale`.
   Never patch pyinfra.
 - Use PascalCase facts for read-only inspection and output parsing. Distinguish
   missing state from failed inspection. Propagate unexpected failures.
@@ -55,18 +57,17 @@ on both servers and workstations.
   credentials or expose file diffs.
 - Keep interactive login manual. Verify Syncthing rejects anonymous requests
   before publishing its GUI over private Tailscale HTTPS.
-- Keep `server/backup-init` explicit and separate from every aggregate.
-  An access failure must never trigger initialization.
+- Create Restic repositories manually. Provisioning must never initialize a repository.
 
 ## Verify changes offline
 
-- Run `just check` after Python changes. Keep Ruff's complexity limit of 8 and
-  statement limit of 20.
+- Run `just check` after Python changes. Keep Ruff's complexity limit of 8.
+  Choose function boundaries for clarity.
 - Inspect recipe expansion with `just --dry-run run @local desktop/editors`.
   Test state-dependent behavior with mocked facts or local fixtures.
 - Get explicit authorization before contacting targets, provisioning machines
-  or accessing live backups. Even `just dry` and `just dry-local` connect to
-  real machines and may resolve secrets.
+  accessing live secrets or inspecting backups. Even `just dry` connects to
+  real machines and may resolve secrets. Report unverified runtime behavior.
 
 ## Project notes
 

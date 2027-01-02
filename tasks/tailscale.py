@@ -1,8 +1,8 @@
 from pyinfra.operations import dnf, systemd
 
-from operations import tailscale
+REPO_URL = "https://pkgs.tailscale.com/stable/fedora/tailscale.repo"
 
-dnf.repo(name="Add the Tailscale repository", src=tailscale.REPO_URL, _sudo=True)
+dnf.repo(name="Add the Tailscale repository", src=REPO_URL, _sudo=True)
 dnf.packages(name="Install Tailscale", packages=["tailscale"], _sudo=True)
 
 systemd.service(

@@ -1,51 +1,52 @@
 import socket
 from os import environ
+from pathlib import Path
 
-from group_data.workstations import desktop as _desktop
+from pyinfra.api.exceptions import PyinfraError
 
-_workstations = {
-    "brisingamen": {
-        "desktop": {
-            "cosmic": {"theme": "brisingamen"},
-            "ghostty": {"theme": "Catppuccin Mocha"},
-        },
-    },
-    "gleipnir": {
-        "desktop": {
-            "cosmic": {"theme": "gleipnir"},
-            "ghostty": {"theme": "Gruvbox Dark"},
-        },
-    },
-}
-_servers = {"geko": {}}
+from group_data.workstations import desktop as _defaults
 
-# Use the local connector for the selected machine or the current hostname.
-_selected = environ.get("DOTFILES_LOCAL_MACHINE")
-_local = _selected or socket.gethostname().split(".")[0]
+_local = None
+if "target" in environ:
+    if environ["target"] == "@local":
+        _local = environ["hostname"] or socket.gethostname().split(".")[0]
+    elif environ["hostname"]:
+        raise PyinfraError("--hostname is only valid for @local")
 
 
-def _merge(defaults: dict, overrides: dict) -> dict:
-    """Pyinfra replaces top-level values. Preserve nested workstation defaults."""
-    merged = defaults.copy()
-    for key, value in overrides.items():
-        if isinstance(value, dict) and isinstance(defaults.get(key), dict):
-            value = _merge(defaults[key], value)
-        merged[key] = value
-    return merged
+def _host(name: str, **data):
+    return ("@local" if name == _local else name, {"machine_name": name, **data})
 
 
-def _targets(machines: dict[str, dict], **defaults: dict) -> list[tuple[str, dict]]:
-    targets = []
-    for name, data in machines.items():
-        if _selected is not None and name != _selected:
-            continue
-        target = "@local" if name == _local else name
-        targets.append((target, {"machine_name": name, **_merge(defaults, data)}))
-    return targets
+def _desktop(cosmic: str, ghostty: str) -> dict:
+    return {
+        "cosmic": _defaults["cosmic"] | {"theme": cosmic},
+        "ghostty": _defaults["ghostty"] | {"theme": ghostty},
+    }
 
 
-workstations = _targets(_workstations, desktop=_desktop)
-servers = _targets(_servers)
+workstations = [
+    _host("brisingamen", desktop=_desktop("brisingamen", "Catppuccin Mocha")),
+    _host("gleipnir", desktop=_desktop("gleipnir", "Gruvbox Dark")),
+]
+servers = [_host("geko")]
 
-if _selected is not None and len(workstations + servers) != 1:
-    raise ValueError(f"Expected one inventory machine named {_selected!r}")
+# Restrict --limit to one exact host and validate its task before connecting.
+if "target" in environ:
+    _options = {"-v", "-vv", "-vvv", "--debug", "--diff", "--yes", "-y", "--no-wait"}
+    if set(environ["flags"].split()) - _options:
+        raise PyinfraError("Unsupported pyinfra options. Target and task must be explicit.")
+    _target = environ["target"]
+    if _target not in dict(workstations + servers):
+        _names = [data["machine_name"] for _, data in workstations + servers]
+        raise PyinfraError(
+            f"Unknown machine {_local or _target!r}. Choose from {', '.join(_names)}"
+        )
+
+    _role = "server" if _target in dict(servers) else "desktop"
+    _task = environ["task"]
+    _allowed = ["deploy", _role]
+    _allowed.extend(p.stem for p in Path("tasks").glob("*.py"))
+    _allowed.extend(f"{_role}/{p.stem}" for p in Path("tasks", _role).glob("*.py"))
+    if _task not in _allowed:
+        raise PyinfraError(f"Invalid task {_task!r}. Choose from {', '.join(_allowed)}")

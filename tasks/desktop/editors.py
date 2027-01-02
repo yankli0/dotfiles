@@ -1,6 +1,8 @@
+from pyinfra import host
+from pyinfra.facts.server import Home
 from pyinfra.operations import dnf
 
-from operations import curl
+from lib import curl
 
 # Visual Studio Code
 dnf.key(
@@ -20,7 +22,7 @@ dnf.repo(
 
 dnf.packages(
     name="Install Visual Studio Code",
-    packages=["code"],
+    packages=["code", "curl"],
     _sudo=True,
 )
 
@@ -28,6 +30,6 @@ dnf.packages(
 curl.install(
     name="Install Zed with the official installer",
     url="https://zed.dev/install.sh",
-    creates="~/.local/zed.app/bin/zed",
+    creates=f"{host.get_fact(Home)}/.local/zed.app/bin/zed",
     binary="zed",
 )

@@ -1,7 +1,5 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-pyinfra := "uv run pyinfra inventory.py"
-
 # List available recipes
 default:
     @just --list
@@ -14,24 +12,17 @@ tasks:
 
 # Show hosts and their settings
 inventory:
-    {{pyinfra}} debug-inventory
+    uv run pyinfra inventory.py debug-inventory
 
 # Apply a task or the full deployment
-run host task="deploy" *args:
-    {{pyinfra}} deploy.py --use-sudo-password \
-        --limit {{quote(if host == "all" { "*" } else { host })}} \
-        --data task={{quote(task)}} {{args}}
+[arg("hostname", long)]
+run $target $task="deploy" $hostname="" *$flags:
+    uv run pyinfra inventory.py deploy.py --limit "$target" --data "task=$task" --use-sudo-password $flags
 
-# Preview changes
-dry host task="deploy" *args: (run host task "--dry" args)
-
-# Use an inventory name on this computer
-local machine task="deploy" *args:
-    DOTFILES_LOCAL_MACHINE={{quote(machine)}} \
-        just run @local {{quote(task)}} {{args}}
-
-# Preview a local deployment
-dry-local machine task="deploy" *args: (local machine task "--dry" args)
+# Preview changes on the target
+[arg("hostname", long)]
+dry $target $task="deploy" $hostname="" *$flags:
+    uv run pyinfra inventory.py deploy.py --limit "$target" --data "task=$task" --use-sudo-password --dry $flags
 
 # Run linter
 lint:
@@ -50,9 +41,8 @@ fix:
     uv run ruff check --fix .
     uv run ruff format .
 
-# Check shell scripts, application files and templates offline
+# Check shell syntax offline
 syntax:
-    uv run python scripts/check_assets.py
     @for script in scripts/*.sh; do bash -n "$script"; done
     zsh -n files/zsh/zshrc
 

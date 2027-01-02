@@ -2,7 +2,7 @@ from pyinfra import host
 from pyinfra.facts.server import Home
 from pyinfra.operations import dnf, files, systemd
 
-from operations import firewalld, syncthing
+from lib import firewalld, syncthing
 
 # Syncthing service and local GUI
 dnf.packages(
@@ -11,7 +11,12 @@ dnf.packages(
     _sudo=True,
 )
 
-firewalld.service(name="Allow Syncthing sync traffic", service="syncthing", _sudo=True)
+firewalld.service(
+    name="Allow Syncthing sync traffic",
+    service="syncthing",
+    zone=host.data.syncthing_zone,
+    _sudo=True,
+)
 
 systemd.service(
     name="Enable and start Syncthing for the current user",

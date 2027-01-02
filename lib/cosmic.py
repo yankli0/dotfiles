@@ -31,22 +31,38 @@ DEFAULT_XKB_CONFIG = """(
 )"""
 
 
-def _keyboard_config(current: str, caps_lock: str) -> str:
-    selected = CAPS_LOCK[caps_lock]
+# COSMIC stores XKB options as None or Some("option1,option2") in a RON record.
+XKB_OPTIONS = re.compile(
+    r"\boptions\s*:\s*"
+    r'(?P<value>None|Some\(\s*"(?P<options>[^"]*)"\s*\))'
+    r"(?=\s*[,)])"
+)
 
-    field = re.search(r'\boptions\s*:\s*(None|Some\(\s*"([^"]*)"\s*\))', current)
+
+def _keyboard_config(current: str, caps_lock: str) -> str:
+    """Replace only the options value, preserving layout, variant and formatting."""
+    field = XKB_OPTIONS.search(current)
     if field is None:
         raise ValueError("Missing or unsupported options in COSMIC xkb_config")
 
-    options = [key for key in (field.group(2) or "").split(",") if key]
-    caps = [key for key in options if key.startswith("caps:") or key in CAPS_LOCK.values()]
-    if caps == [selected]:
+    # ctrl:nocaps and ctrl:swapcaps also remap Caps Lock. Preserve other ctrl: options.
+    existing_caps = []
+    other_options = []
+    raw_options = field["options"] or ""
+    for option in raw_options.split(","):
+        option = option.strip()
+        if option.startswith("caps:") or option in CAPS_LOCK.values():
+            existing_caps.append(option)
+        elif option:
+            other_options.append(option)
+
+    desired = CAPS_LOCK[caps_lock]
+    if existing_caps == [desired]:
         return current
 
-    options = [key for key in options if key not in caps]
-    options.append(selected)
-    value = f'Some("{",".join(options)}")'
-    return current[: field.start(1)] + value + current[field.end(1) :]
+    updated = ",".join([*other_options, desired])
+    start, end = field.span("value")
+    return current[:start] + f'Some("{updated}")' + current[end:]
 
 
 @operation()
@@ -77,7 +93,7 @@ def keyboard(caps_lock: str | None):
 
 @deploy("Install COSMIC theme bundle")
 def theme(theme: str):
-    """Install or update a COSMIC theme bundle using built-in pyinfra file operations."""
+    """Install a complete bundle with its wallpaper settings, data and fonts."""
     bundle = Path("files/cosmic") / theme
     home = host.get_fact(Home)
     share = f"{home}/.local/share"
@@ -91,38 +107,45 @@ def theme(theme: str):
         create_remote_dir=True,
     )
 
-    config = bundle / "config" / "cosmic"
+    # Sync everything except the wallpaper setting, which needs an absolute path.
+    config = (bundle / "config" / "cosmic").resolve()
     background = config / f"com.system76.CosmicThemeBundle.{theme}.Background/v1/base"
 
     files.sync(
         name=f"Sync {theme} COSMIC config",
         src=str(config),
+        delete=False,
         dest=cosmic_cfg,
-        exclude=str(background.resolve()),
+        exclude=str(background),
     )
 
-    if background.is_file():
-        content = background.read_text().replace('Path("data/', f'Path("{share}/')
-        files.put(
-            name=f"Install {theme} wallpaper settings",
-            src=StringIO(content),
-            dest=f"{cosmic_cfg}/{background.relative_to(config)}",
-            create_remote_dir=True,
-        )
+    content = background.read_text().replace('Path("data/', f'Path("{share}/')
+    files.put(
+        name=f"Install {theme} wallpaper settings",
+        src=StringIO(content),
+        dest=f"{cosmic_cfg}/{background.relative_to(config)}",
+        create_remote_dir=True,
+    )
 
     data_dir = bundle / "data"
-    if not data_dir.is_dir():
-        return
 
-    data_sync = files.sync(
+    # Track fonts separately so wallpaper changes never trigger a cache rebuild.
+    files.sync(
         name=f"Sync {theme} bundle data",
         src=str(data_dir),
         dest=share,
+        exclude_dir="fonts",
+        delete=False,
     )
 
-    if (data_dir / "fonts").is_dir():
-        server.shell(
-            name="Rebuild font cache",
-            commands=["fc-cache -f"],
-            _if=lambda: data_sync.did_change() and bool(host.get_fact(Which, "fc-cache")),
-        )
+    fonts = files.sync(
+        name=f"Sync {theme} fonts",
+        src=str(data_dir / "fonts"),
+        dest=f"{share}/fonts",
+        delete=False,
+    )
+    server.shell(
+        name="Rebuild font cache",
+        commands=["fc-cache -f"],
+        _if=lambda: fonts.did_change() and bool(host.get_fact(Which, "fc-cache")),
+    )

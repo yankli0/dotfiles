@@ -1,7 +1,7 @@
 from pyinfra import host
 from pyinfra.operations import dnf
 
-from operations import cosmic, flatpak
+from lib import cosmic, flatpak
 
 # COSMIC Flatpak remote
 dnf.packages(name="Install Flatpak", packages=["flatpak"], _sudo=True)
