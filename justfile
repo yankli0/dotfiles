@@ -6,16 +6,32 @@ pyinfra := "uv run pyinfra inventory.py"
 default:
     @just --list
 
-# Apply deploy (e.g. just run, just run @local, just run geko, just run @local desktop, just run @local desktop/cosmic)
-run host="all" task="" *args:
-    {{pyinfra}} "{{ if task == "" { "deploy.py" } else if path_exists("tasks/" + task + "/deploy.py") == "true" { "tasks/" + task + "/deploy.py" } else { "tasks/" + task + ".py" } }}" --use-sudo-password {{ if host != "all" { "--limit " + host } else { "" } }} {{args}}
+# List task names
+tasks:
+    @echo desktop
+    @echo server
+    @find tasks -name '*.py' -printf '%P\n' | sed 's/\.py$//' | sort
 
-# Preview deploy (e.g. just dry, just dry @local, just dry geko, just dry @local desktop)
-dry host="all" task="" *args: (run host task "--dry" args)
-
-# Show resolved inventory and host data
+# Show hosts and their settings
 inventory:
     {{pyinfra}} debug-inventory
+
+# Apply a task or the full deployment
+run host task="deploy" *args:
+    {{pyinfra}} deploy.py --use-sudo-password \
+        --limit {{quote(if host == "all" { "*" } else { host })}} \
+        --data task={{quote(task)}} {{args}}
+
+# Preview changes
+dry host task="deploy" *args: (run host task "--dry" args)
+
+# Use an inventory name on this computer
+local machine task="deploy" *args:
+    DOTFILES_LOCAL_MACHINE={{quote(machine)}} \
+        just run @local {{quote(task)}} {{args}}
+
+# Preview a local deployment
+dry-local machine task="deploy" *args: (local machine task "--dry" args)
 
 # Run linter
 lint:
@@ -34,6 +50,12 @@ fix:
     uv run ruff check --fix .
     uv run ruff format .
 
-# Run all checks (lint, format, typecheck)
-check: lint typecheck
+# Check shell scripts, application files and templates offline
+syntax:
+    uv run python scripts/check_assets.py
+    @for script in scripts/*.sh; do bash -n "$script"; done
+    zsh -n files/zsh/zshrc
+
+# Run all offline checks
+check: lint typecheck syntax
     uv run ruff format --check .

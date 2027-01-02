@@ -1,6 +1,11 @@
-# Workstation defaults (desktop machines)
+desktop = {
+    "cosmic": {
+        "keyboard": {"caps_lock": "escape"},
+    },
+}
+
+# Flathub
 flatpak_apps = [
-    # Desktop apps
     "com.discordapp.Discord",
     "app.zen_browser.zen",
     "org.libreoffice.LibreOffice",
@@ -12,6 +17,7 @@ flatpak_apps = [
     "com.heroicgameslauncher.hgl",
 ]
 
+# Direct Flatpak references
 flatpak_refs = {
     "io.github.nolight132.sonora": "https://sonorahq.github.io/sonora/sonora.flatpakref",
 }

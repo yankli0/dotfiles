@@ -1,24 +1,13 @@
 """Extend native Flatpak packages with user remotes and .flatpakref installs."""
 
 from pyinfra import host
-from pyinfra.api import FactBase, QuoteString, StringCommand, operation
+from pyinfra.api import OperationError, QuoteString, StringCommand, operation
 from pyinfra.facts.flatpak import FlatpakPackages
 from pyinfra.operations import flatpak as native
 
+from facts.flatpak import FlatpakUserRemotes
+
 FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
-
-
-class FlatpakUserRemotes(FactBase[set[str]]):
-    default = set
-
-    def requires_command(self) -> str:
-        return "flatpak"
-
-    def command(self) -> str:
-        return "flatpak remotes --user --columns=name"
-
-    def process(self, output: list[str]) -> set[str]:
-        return {line.strip() for line in output if line.strip()}
 
 
 @operation()
@@ -35,42 +24,17 @@ def remote(remote: str = "flathub", url: str = FLATHUB_URL):
 
 
 @operation()
-def ref(app_id: str, ref: str, *, user: bool = True):
-    """Install a Flatpak app from a .flatpakref URL if missing."""
-    yield from _install_refs({app_id: ref}, user)
+def packages(packages: list[str], *, refs: dict[str, str]):
+    """Install user applications from Flathub and direct .flatpakref URLs."""
+    if refs.keys() & packages:
+        raise OperationError("Specify each Flatpak ID in either packages or refs")
 
+    yield from native.packages._inner(packages=packages or None, remote="flathub", user=True)
 
-def _install_refs(refs: dict[str, str], user: bool):
-    installed = set(host.get_fact(FlatpakPackages, user=user))
-    scope = "--user" if user else "--system"
+    installed = set(host.get_fact(FlatpakPackages, user=True)) if refs else set()
+
     for app_id, url in refs.items():
-        if app_id in installed:
-            host.noop(f"flatpak app {app_id} is already installed")
-            continue
-        yield StringCommand("flatpak", "install", scope, "--noninteractive", QuoteString(url))
-
-
-@operation()
-def packages(
-    packages: str | list[str] | None = None,
-    remote: str | None = None,
-    present: bool = True,
-    user: bool = False,
-    *,
-    refs: dict[str, str] | None = None,
-):
-    """Manage native Flatpak IDs and optional app ID to .flatpakref URL mappings.
-
-    The remote applies only to ordinary IDs. Both sources share the installation
-    scope. Removal uses installed IDs and never downloads reference files.
-    """
-    if refs:
-        ids = [packages] if isinstance(packages, str) else packages or []
-        if refs.keys() & set(ids):
-            raise ValueError("Specify each Flatpak ID in either packages or refs")
-        if not present:
-            packages = [*ids, *refs]
-
-    yield from native.packages._inner(packages=packages, remote=remote, present=present, user=user)
-    if present and refs:
-        yield from _install_refs(refs, user)
+        if app_id not in installed:
+            yield StringCommand(
+                "flatpak", "install", "--user", "--noninteractive", QuoteString(url)
+            )

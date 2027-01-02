@@ -4,9 +4,7 @@ typeset -U path
 path=("$HOME/.local/bin" $path)
 export PATH
 
-if command -v mise >/dev/null 2>&1; then
-  eval "$(mise activate zsh)"
-fi
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
 
 autoload -Uz compinit
 compinit
@@ -16,16 +14,14 @@ compinit
 _set_terminal_title() { print -Pn "\e]2;%-3~\a" }
 precmd_functions+=(_set_terminal_title)
 
-if [[ $SHLVL -le 1 ]] && command -v fastfetch >/dev/null 2>&1; then
+if [[ $SHLVL -le 1 ]] && (( $+commands[fastfetch] )); then
   fastfetch
 fi
 
-if command -v zoxide >/dev/null 2>&1; then
-  eval "$(zoxide init zsh --cmd cd)"
-fi
-if command -v starship >/dev/null 2>&1; then
-  eval "$(starship init zsh)"
-fi
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh --cmd cd)"
+
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+
 for _f in ~/.config/zsh/conf.d/*.zsh(N); do
   source "$_f"
 done
@@ -33,9 +29,7 @@ unset _f
 
 # plugins
 for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
-  if [[ -r /usr/share/$plugin/$plugin.zsh ]]; then
-    source /usr/share/$plugin/$plugin.zsh
-  fi
+  [[ -r /usr/share/$plugin/$plugin.zsh ]] && source /usr/share/$plugin/$plugin.zsh
 done
 unset plugin
 
@@ -48,16 +42,11 @@ alias diff="diff --color=auto"
 alias ip="ip -c=auto"
 alias mv="mv -i"
 
-if command -v eza >/dev/null 2>&1; then
-  alias ls="eza"
-  alias l="eza"
-  alias ll="eza -l"
-  alias la="eza -lA"
-else
-  alias l="ls"
-  alias ll="ls -l"
-  alias la="ls -lA"
-fi
+(( $+commands[eza] )) && alias ls="eza"
+
+alias l="ls"
+alias ll="ls -l"
+alias la="ls -lA"
 
 # history & editor
 
@@ -66,10 +55,7 @@ SAVEHIST=100000
 HISTFILE=~/.history
 setopt APPEND_HISTORY SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
 
-if command -v nvim >/dev/null 2>&1; then
-  export EDITOR="nvim"
-else
-  export EDITOR="vim"
-fi
+export EDITOR="vim"
+(( $+commands[nvim] )) && EDITOR="nvim"
 export VISUAL="$EDITOR"
 alias v="$EDITOR"

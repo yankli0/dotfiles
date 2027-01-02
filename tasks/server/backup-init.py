@@ -4,9 +4,10 @@ from operations import restic
 
 # Backup tools and credentials
 backup = host.data.restic_backup
+
 restic.prerequisites(
     password=backup["password"],
-    rclone_config=backup.get("rclone_config"),
+    rclone_config=backup["rclone_config"],
 )
 
 # One-time repository initialization

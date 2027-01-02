@@ -1,51 +1,75 @@
-# Provisioning conventions
+# Working on Dotfiles
 
-- `deploy.py` selects and orders tasks by host group. Keep nested task entrypoints
-  independently runnable via the Justfile, including their prerequisites.
-- `tasks/` reads host data and composes native pyinfra operations and tool-specific
-  operations. Prefer module imports such as `from operations import mise`.
-- `operations/` takes explicit typed arguments. Facts inspect state, `@operation`
-  implements idempotent changes, `@deploy` composes operations and ordinary Python
-  handles computation or control-host work. Propagate inspection failures.
-- Follow pyinfra's module naming. Use lowercase resource functions such as
-  `cosmic.theme()`, `tailscale.serve()` and `flatpak.packages()`. Use singular names
-  for one resource and plural names for collections. Reserve PascalCase for facts
-  such as `syncthing.GuiSettings`. Keep explicit actions such as `curl.install()`,
-  `restic.initialize()` and `secrets.get()`. Give each operation a descriptive `name=`
-  at the call site. Call native operations directly for package and service state.
-  Reserve `@deploy` for cohesive groups of steps. Avoid forwarding wrappers.
-- Import `flatpak` from `operations`. Its `packages()` delegates standard package
-  handling to pyinfra and accepts `refs=` for .flatpakref URLs keyed by app ID.
-  Keep desktop installations user-scoped and additive. Never patch pyinfra itself.
-- `group_data/` holds shared declarations. `inventory.py` defines hosts and individual
-  overrides. Preserve cohesive objects such as `desktop.cosmic`, `desktop.ghostty`
-  and `restic_backup`. Keep tool constants with their implementations.
-- `files/` holds static assets, `templates/` holds dynamic Jinja configuration with
-  explicit inputs, and `scripts/` bootstraps machines.
+This repo provisions Fedora workstations and servers with pyinfra. Keep the
+desired state and execution order visible when reading a task top to bottom.
 
-## Ownership and checks
+## Where changes belong
 
-Install packages additively. Manage only declared files, routes and services.
-Preserve persistent data and rotated OAuth credentials. Resolve secrets on demand
-with `secrets.get(ref)` via the Bitwarden Secrets Manager SDK. Never log credentials
-or expose file diffs. Keep initialization explicit and interactive login manual.
-Never include backup initialization in an aggregate task.
+| Change | Location |
+| --- | --- |
+| Host names, groups and machine overrides | `inventory.py` |
+| Shared defaults and application preferences | `group_data/` |
+| Deployment order and group selection | Root `deploy.py` |
+| Package, file and service declarations | `tasks/` |
+| Custom state inspection | `facts/<app>.py` |
+| Changes pyinfra cannot express directly | `operations/<app>.py` |
+| Static files and templates | `files/<app>/` |
+| Bootstrap and offline validation scripts | `scripts/` |
 
-Run `just check` after Python changes (Ruff and ty, max complexity 8, max statements 20).
-Use `just --dry-run` to inspect recipe expansion offline. Both `just dry` and
-`just run` contact real machines. Do not provision machines or access live backups
-without explicit authorization. Facts and dry runs must leave target state unchanged.
+Keep Just recipes short. Route tasks through the root `deploy.py` and use
+explicit includes for aggregate deployments. Keep development tools available
+on both servers and workstations.
 
-## Agent skills
+## Writing tasks
 
-### Issue tracker
+- Make each task runnable on its own with its prerequisites. Add it to the
+  appropriate aggregate only if it belongs in a routine deployment.
+- Group steps by application with short comments such as `# Visual Studio Code`
+  and `# Zed`. Separate logical steps with blank lines. Name each operation.
+- Prefer native pyinfra operations and facts. Batch packages and use simple
+  loops for repeated declarations. Avoid wrappers that only forward arguments.
+- Nest related settings by application so host overrides preserve shared
+  defaults. Read required keys directly. Use empty collections for empty
+  selections and let loops skip them.
+- Copy static files with `files.put`. Render only `.j2` templates with explicit inputs.
+- Import `flatpak` from `operations`. Delegate standard packages to pyinfra and
+  pass direct URLs as `refs={app_id: url}`. Keep installs user-scoped.
 
-Local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+## Custom pyinfra code
 
-### Triage labels
+- Follow upstream pyinfra conventions. Import modules with `from operations import mise`.
+  Never patch pyinfra.
+- Use PascalCase facts for read-only inspection and output parsing. Distinguish
+  missing state from failed inspection. Propagate unexpected failures.
+- Use typed lowercase `@operation` functions. Read current state, compare it
+  with the desired state and yield only necessary changes. Use `@deploy` for
+  cohesive groups of operations.
+- Reuse stable values within a task. Recheck mutable state after changes and
+  before security decisions. Keep facts and previews free of target changes.
 
-Default five canonical roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+## Protect existing machines
 
-### Domain docs
+- Install packages additively. Manage only declared files, routes and services.
+  Preserve persistent data and rotated rclone credentials.
+- Resolve Bitwarden secrets on demand through `secrets.get(ref)`. Never log
+  credentials or expose file diffs.
+- Keep interactive login manual. Verify Syncthing rejects anonymous requests
+  before publishing its GUI over private Tailscale HTTPS.
+- Keep `server/backup-init` explicit and separate from every aggregate.
+  An access failure must never trigger initialization.
 
-Single-context (`GLOSSARY.md` + `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+## Verify changes offline
+
+- Run `just check` after Python changes. Keep Ruff's complexity limit of 8 and
+  statement limit of 20.
+- Inspect recipe expansion with `just --dry-run run @local desktop/editors`.
+  Test state-dependent behavior with mocked facts or local fixtures.
+- Get explicit authorization before contacting targets, provisioning machines
+  or accessing live backups. Even `just dry` and `just dry-local` connect to
+  real machines and may resolve secrets.
+
+## Project notes
+
+Keep local issues in `.scratch/<feature>/`. Use `needs-triage`, `needs-info`,
+`ready-for-agent`, `ready-for-human` or `wontfix` for triage. Keep shared
+terminology in `GLOSSARY.md` and architecture decisions in `docs/adr/`.
