@@ -4,23 +4,19 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
-# List task names
-tasks:
-    @echo desktop
-    @echo server
-    @find tasks -name '*.py' -printf '%P\n' | sed 's/\.py$//' | sort
-
 # Show hosts and their settings
 inventory:
     uv run pyinfra inventory.py debug-inventory
 
 # Apply a task or the full deployment
 [arg("hostname", long)]
+[arg("flags", pattern="-v{1,3}|--debug|--diff|--yes|-y|--no-wait")]
 run $target $task="deploy" $hostname="" *$flags:
     uv run pyinfra inventory.py deploy.py --limit "$target" --data "task=$task" --use-sudo-password $flags
 
 # Preview changes on the target
 [arg("hostname", long)]
+[arg("flags", pattern="-v{1,3}|--debug|--diff|--yes|-y|--no-wait")]
 dry $target $task="deploy" $hostname="" *$flags:
     uv run pyinfra inventory.py deploy.py --limit "$target" --data "task=$task" --use-sudo-password --dry $flags
 

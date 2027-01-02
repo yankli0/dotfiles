@@ -1,32 +1,39 @@
 from pyinfra import host, local
+from pyinfra.api.exceptions import PyinfraError
 from pyinfra.operations import server
 
+common = ["system", "shell", "mise"]
+network = ["tailscale", "syncthing"]
+desktop = ["desktop/cosmic", "desktop/ghostty", "desktop/editors", "desktop/apps"]
+server_tasks = ["server/backup"]
+
+if "servers" in host.groups:
+    role = "server"
+    role_tasks = server_tasks
+    linger = ["server/linger"]
+else:
+    role = "desktop"
+    role_tasks = desktop
+    linger = []
+
+deployments = {
+    "deploy": common + linger + network + role_tasks,
+    "common": common,
+    "network": linger + network,
+    "syncthing-web": linger + network + ["syncthing-web"],
+    role: linger + role_tasks,
+}
+
 task = host.data.task
-full = task == "deploy"
-network = full or task == "network"
-backups = full or task in {"server", "server/backup"}
+if task in deployments:
+    tasks = deployments[task]
+elif task in common + network + role_tasks + linger:
+    tasks = linger + [task] if task in {"syncthing", "server/backup"} else [task]
+else:
+    raise PyinfraError(f"Invalid task {task!r} for {role}")
 
-if full:
-    if host.name == "@local":
-        server.hostname(name="Set local hostname", hostname=host.data.machine_name, _sudo=True)
-    local.include("tasks/system.py")
-    local.include("tasks/shell.py")
-    local.include("tasks/mise.py")
+if task == "deploy" and host.name == "@local":
+    server.hostname(name="Set local hostname", hostname=host.data.machine_name, _sudo=True)
 
-if "servers" in host.groups and (network or backups or task == "syncthing"):
-    local.include("tasks/server/linger.py")
-
-if network:
-    local.include("tasks/tailscale.py")
-    local.include("tasks/syncthing.py")
-    local.include("tasks/network.py")
-
-if "workstations" in host.groups and (full or task == "desktop"):
-    local.include("tasks/desktop/cosmic.py")
-    local.include("tasks/desktop/ghostty.py")
-    local.include("tasks/desktop/editors.py")
-    local.include("tasks/desktop/apps.py")
-elif "servers" in host.groups and backups:
-    local.include("tasks/server/backup.py")
-elif not network:
-    local.include(f"tasks/{task}.py")
+for name in tasks:
+    local.include(f"tasks/{name}.py")

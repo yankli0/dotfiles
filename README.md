@@ -8,7 +8,6 @@ Review [host.sh](scripts/host.sh), then run it on the deployment computer.
 curl -fsSL https://raw.githubusercontent.com/yankli0/dotfiles/main/scripts/host.sh | bash
 cd ~/.config/dotfiles-repo
 just inventory
-just tasks
 just check
 ```
 
@@ -55,3 +54,20 @@ ssh geko true
 just dry geko shell
 just run geko shell
 ```
+
+## Task groups
+
+A full deployment runs `common` (system, shell, mise), `network` (Tailscale,
+Syncthing), then the machine's role. Servers enable lingering before starting
+user services. Run `desktop` for COSMIC, Ghostty, editors and apps, or `server`
+for lingering and backups.
+
+## Optional Syncthing web access
+
+Run `just run geko network` first. Sign in to Tailscale manually. In Syncthing,
+bind the GUI to `127.0.0.1:8384`, keep host checks enabled and set a GUI username
+and password. Pair devices and choose folders manually.
+
+Run `just run geko syncthing-web` to install the Caddy proxy and publish it
+privately through Tailscale Serve. Full and network runs leave existing web
+access unchanged.
