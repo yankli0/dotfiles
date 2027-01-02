@@ -17,9 +17,10 @@ desired state and execution order visible when reading a task top to bottom.
 
 Keep machine definitions first in `inventory.py`. Validate the target there.
 Just passes the deployment file directly to pyinfra. Keep explicit
-`local.include` calls in `deploy.py`. Guard role-specific tasks with a group
-check before any operation. Keep development tools available on both
-servers and workstations.
+`local.include` calls in `deploy.py`. Select desktop tasks by group there.
+Standalone desktop tasks assume the target has the required workstation data.
+Keep the server check before backup operations. Keep development tools
+available on both servers and workstations.
 
 Solve actual machine requirements. Pass settings into libraries explicitly.
 Keep `README.md` focused on running deployments.
@@ -34,8 +35,9 @@ Keep `README.md` focused on running deployments.
 - Prefer native pyinfra operations and facts. Batch packages and use simple
   loops for repeated declarations. Avoid wrappers that only forward arguments.
 - Keep related settings nested, such as `host.data.desktop["cosmic"]` and
-  `host.data.restic_backup`. Prefer small repetitions over merging defaults. Read required keys directly. Use empty collections for empty
-  selections and let loops skip them.
+  `host.data.restic_backup`. Prefer small repetitions over merging defaults.
+  Read required keys directly. Use empty collections for empty selections
+  and let loops skip them.
 - Copy static files with `files.put`. Render only `.j2` templates with explicit inputs.
 - Import `flatpak` from `lib`. Use `flatpak.remote`, `flatpak.packages` and
   `flatpak.references` for user-scoped installs. Re-export native packages directly.
@@ -58,7 +60,8 @@ Keep `README.md` focused on running deployments.
   Preserve persistent data and rotated rclone credentials.
 - Resolve Bitwarden secrets on demand through `secrets.get(ref)`. Never log
   credentials or expose file diffs.
-- Keep login, Syncthing GUI settings, pairing and private HTTPS setup manual.
+- Keep Syncthing synchronization separate from GUI access over Tailscale.
+  Keep login, Syncthing GUI settings, pairing and private HTTPS setup manual.
   Preserve Caddy’s per-request authentication safeguard. Deployments must
   leave existing proxy services and Serve routes alone.
 - Create Restic repositories manually. Provisioning must never initialize a repository.
