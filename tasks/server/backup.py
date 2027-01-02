@@ -1,8 +1,12 @@
 from pyinfra import host
+from pyinfra.api.exceptions import PyinfraError
 from pyinfra.facts.server import Home
 from pyinfra.operations import files, systemd
 
 from lib import restic
+
+if "servers" not in host.groups:
+    raise PyinfraError("server tasks require a host in servers")
 
 TIMER = "restic-backup.timer"
 

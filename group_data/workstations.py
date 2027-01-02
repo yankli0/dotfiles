@@ -1,10 +1,3 @@
-desktop = {
-    "ghostty": {},
-    "cosmic": {
-        "keyboard": {"caps_lock": "escape"},
-    },
-}
-
 # Flathub
 flatpak_apps = [
     "com.discordapp.Discord",

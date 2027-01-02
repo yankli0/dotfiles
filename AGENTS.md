@@ -9,15 +9,17 @@ desired state and execution order visible when reading a task top to bottom.
 | --- | --- |
 | Host names, groups and machine overrides | `inventory.py` |
 | Shared defaults and application preferences | `group_data/` |
-| Deployment order and group selection | Root `deploy.py` |
+| Full deployment order and group selection | Root `deploy.py` |
 | Package, file and service declarations | `tasks/` |
 | Custom facts, operations and helpers | `lib/<app>.py` |
 | Static files and templates | `files/<app>/` |
 | Bootstrap and repository updates | `scripts/` |
 
-Keep Just recipes short. Validate the target and task in `inventory.py` before connecting.
-Route tasks through the root `deploy.py` and use explicit includes for aggregate
-deployments. Keep development tools available on both servers and workstations.
+Keep machine definitions first in `inventory.py`. Validate the target there.
+Just passes the deployment file directly to pyinfra. Keep explicit
+`local.include` calls in `deploy.py`. Guard role-specific tasks with a group
+check before any operation. Keep development tools available on both
+servers and workstations.
 
 Solve actual machine requirements. Pass settings into libraries explicitly.
 Keep `README.md` focused on running deployments.
@@ -25,13 +27,14 @@ Keep `README.md` focused on running deployments.
 ## Writing tasks
 
 - Make each task runnable on its own with its prerequisites. Add it to the
-  appropriate aggregate only if it belongs in a routine deployment.
+  full deployment only for routine provisioning. Persistent server user services
+  assume `tasks/system.py` has enabled lingering.
 - Group steps by application with short comments such as `# Visual Studio Code`
   and `# Zed`. Separate logical steps with blank lines. Name each operation.
 - Prefer native pyinfra operations and facts. Batch packages and use simple
   loops for repeated declarations. Avoid wrappers that only forward arguments.
-- Nest related settings by application so host overrides preserve shared
-  defaults. Read required keys directly. Use empty collections for empty
+- Keep related settings nested, such as `host.data.desktop["cosmic"]` and
+  `host.data.restic_backup`. Prefer small repetitions over merging defaults. Read required keys directly. Use empty collections for empty
   selections and let loops skip them.
 - Copy static files with `files.put`. Render only `.j2` templates with explicit inputs.
 - Import `flatpak` from `lib`. Use `flatpak.remote`, `flatpak.packages` and
@@ -55,17 +58,18 @@ Keep `README.md` focused on running deployments.
   Preserve persistent data and rotated rclone credentials.
 - Resolve Bitwarden secrets on demand through `secrets.get(ref)`. Never log
   credentials or expose file diffs.
-- Keep interactive login manual. Verify Syncthing rejects anonymous requests
-  before publishing its GUI over private Tailscale HTTPS.
+- Keep login, Syncthing GUI settings, pairing and private HTTPS setup manual.
+  Preserve Caddy’s per-request authentication safeguard. Deployments must
+  leave existing proxy services and Serve routes alone.
 - Create Restic repositories manually. Provisioning must never initialize a repository.
 
 ## Verify changes offline
 
 - Run `just check` after Python changes. Keep Ruff's complexity limit of 8.
   Choose function boundaries for clarity.
-- Inspect recipe expansion with `just --dry-run run @local desktop/editors`.
+- Inspect recipe expansion with `just --dry-run run @local tasks/desktop/editors.py`.
   Test state-dependent behavior with mocked facts or local fixtures.
-- Get explicit authorization before contacting targets, provisioning machines
+- Get explicit authorization before contacting targets, provisioning machines,
   accessing live secrets or inspecting backups. Even `just dry` connects to
   real machines and may resolve secrets. Report unverified runtime behavior.
 

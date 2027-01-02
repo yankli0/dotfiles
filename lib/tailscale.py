@@ -13,7 +13,7 @@ def _hostname() -> str | None:
         case "Running":
             return status["Self"]["DNSName"].rstrip(".")
         case "NeedsLogin" | "Stopped" | "NeedsMachineAuth":
-            host.noop("Finish Tailscale setup and rerun network")
+            host.noop("Finish Tailscale setup before configuring Serve")
             return None
         case other:
             raise OperationError(f"Unexpected Tailscale state: {other}")
